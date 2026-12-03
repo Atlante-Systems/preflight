@@ -21,7 +21,7 @@
   <provides>
     <binary>preflight</binary>
   </provides>
-  <launchable type="desktop-id">preflight.desktop</launchable>
+  <launchable type="desktop-id">io.github.atlantesystems.preflight.desktop</launchable>
   <icon type="stock">preflight</icon>
   <categories>
     <category>System</category>

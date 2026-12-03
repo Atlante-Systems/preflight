@@ -122,8 +122,8 @@ jobs:
           mkdir -p AppDir/usr/share/icons/hicolor/256x256/apps AppDir/usr/share/metainfo
           cp dist/preflight AppDir/usr/bin/preflight
           cp appimage/AppRun AppDir/AppRun
-          cp appimage/preflight.desktop AppDir/preflight.desktop
-          cp appimage/preflight.desktop AppDir/usr/share/applications/preflight.desktop
+          cp appimage/io.github.atlantesystems.preflight.desktop AppDir/io.github.atlantesystems.preflight.desktop
+          cp appimage/io.github.atlantesystems.preflight.desktop AppDir/usr/share/applications/io.github.atlantesystems.preflight.desktop
           cp assets/icon.png AppDir/preflight.png
           cp assets/icon.png AppDir/usr/share/icons/hicolor/256x256/apps/preflight.png
           cp appimage/io.github.atlantesystems.preflight.appdata.xml AppDir/usr/share/metainfo/io.github.atlantesystems.preflight.appdata.xml
