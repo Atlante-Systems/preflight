@@ -92,11 +92,14 @@ Preflight is **read-only**. It does not install updates, delete files, change se
 
 ## Roadmap
 
-- [x] Four core checks with Markdown and text reports
-- [ ] Standalone `.exe` and AppImage builds so no Python is needed
-- [ ] More checks: backups, browser extensions, router defaults, password manager status
-- [ ] Community-contributed checks via `good first issue`
-- [ ] An aggregate "state of the fleet" report for small businesses
+- [x] **v0.1** — four core checks, shareable reports, Windows launcher
+- [ ] **v0.2** — standalone `.exe` and AppImage builds so no Python is needed
+- [ ] **v0.3** — more checks: backups, encryption, admin rights, browser extensions
+- [ ] **v0.4** — HTML reports, JSON export, diff between runs, fleet summaries
+- [ ] **v0.5** — community contributions, plugin checks, docs site
+- [ ] **v1.0** — stable schema, signed builds, macOS parity
+
+See [ROADMAP.md](ROADMAP.md) for the full plan and exit criteria for each milestone.
 
 ## Contributing
 
