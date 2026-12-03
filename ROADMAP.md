@@ -20,17 +20,21 @@ Status key: **Done** · **Next** · **Planned** · **Exploring**
 
 ---
 
-## v0.2 — Make it easy to run — Next
+## v0.2 — Make it easy to run — Done
 
-The biggest barrier right now is that Python has to be installed. This milestone removes it.
+The biggest barrier was that Python had to be installed. This milestone removes it.
 
-- [ ] Standalone Windows `.exe` build (PyInstaller, one file, no Python needed)
-- [ ] Linux AppImage build
-- [ ] GitHub Actions release workflow that attaches both binaries to each tag
-- [ ] A download page in the README: "Download, double-click, done"
-- [ ] Code signing for the Windows binary (needs a certificate)
+- [x] Standalone Windows `.exe` build (PyInstaller, one file, no Python needed)
+- [x] Windows installer with Start Menu and desktop shortcuts (Inno Setup)
+- [x] Linux AppImage build
+- [x] GitHub Actions release workflow that attaches all binaries plus `SHA256SUMS.txt`
+- [x] "Download, double-click, done" section in the README
+- [x] Custom application icon for the executable, installer, and shortcuts
+- [x] Double-click mode: no arguments runs every check, opens the report, and pauses
+- [x] Offline-first documentation: no telemetry, no network calls, no account
+- [ ] Code signing for the Windows binary — workflow is ready, blocked on a certificate
 
-**Exit criteria:** someone who has never used a terminal can download one file and get a report.
+**Exit criteria met:** someone who has never used a terminal can download one file and get a report.
 
 ---
 

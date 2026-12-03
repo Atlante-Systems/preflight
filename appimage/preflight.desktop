@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Preflight
+GenericName=PC Health Check
+Comment=Read-only, offline PC health check with a shareable report
+Exec=preflight
+Icon=preflight
+Terminal=true
+Categories=System;Utility;Monitor;
+Keywords=health;check;diagnostics;security;disk;updates;
