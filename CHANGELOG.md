@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+- Clarified code signing, unsigned releases, and false positives in the README
+- Added the planned desktop viewer and safe update path to the roadmap
+
 ## [0.3.0] - 2026-12-03
 
 Broader checks and a permissive installer toolchain.

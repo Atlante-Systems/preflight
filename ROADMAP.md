@@ -66,8 +66,10 @@ A consultant should be able to run Preflight on ten machines and hand over one u
 - [ ] Locally stored baseline snapshot (opt-in, never uploaded)
 - [ ] Fleet mode: combine reports from several machines into one anonymised summary
 - [ ] Redaction option for hostnames and drive labels before sharing
+- [ ] Optional desktop viewer: choose which checks run, then read the report in the app
+- [ ] "Open releases page" button for manual updates, with no background network request
 
-**Exit criteria:** run on a fleet, produce one client-ready report without manual editing.
+**Exit criteria:** a non-technical user can run selected checks and read the report in the app, and a consultant can produce one client-ready report without manual editing.
 
 ---
 
@@ -89,6 +91,7 @@ A consultant should be able to run Preflight on ten machines and hand over one u
 - [ ] Freeze the check result schema and version the report format
 - [ ] Semantic versioning with published release notes for every tag
 - [ ] Signed Windows binary and reproducible Linux packages (`.deb`, Flatpak)
+- [ ] Verified in-app updates with explicit consent, hash checks, and signature checks
 - [ ] `SECURITY.md` and `CODE_OF_CONDUCT.md`
 - [ ] macOS check parity so all three platforms behave the same
 
@@ -100,7 +103,6 @@ A consultant should be able to run Preflight on ten machines and hand over one u
 
 These need a decision before they become roadmap items:
 
-- A small GUI front-end for people who will never touch a terminal
 - Scheduled runs with local history ("your disk space over the last 90 days")
 - A hosted team dashboard. This would change the project from a local tool into a service, so it needs a separate discussion.
 - Deeper macOS support

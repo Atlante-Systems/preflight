@@ -15,7 +15,9 @@
 
 **Preflight never connects to the internet.**
 
-There is no telemetry, no analytics, no account, no cloud, no update check, and no upload of any kind. Everything runs on your machine using the operating system's own local data and Preflight's built-in support calendar.
+There is no telemetry, no analytics, no account, no cloud, no automatic update check, and no upload of any kind. Everything runs on your machine using the operating system's own local data and Preflight's built-in support calendar.
+
+Preflight does not check for updates, contact GitHub, or download anything. You install updates yourself from the Releases page. If a future version adds an update button, it will be an explicit, opt-in action, never a background request.
 
 You can unplug the network cable, disable Wi-Fi, or run it in an air-gapped room. The results are identical.
 
@@ -63,6 +65,8 @@ Get-FileHash .\preflight.exe -Algorithm SHA256
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
+Current releases are unsigned. Windows SmartScreen may warn because it cannot verify the publisher. That is not the same as detecting malware. Download only from the official release and verify the SHA256 hash. [Signing is explained below](#code-signing).
+
 ## Why this exists
 
 Most people find out their laptop is in trouble when it is already too late: an unsupported OS, a failing disk, 40 startup apps, updates that have been pending for months. None of that is hard to check. It is just scattered across the system.
@@ -85,6 +89,27 @@ Preflight puts it in one place, makes no changes, needs no account, and explains
 | `router_defaults` | Router defaults | Gateway address and a manual factory-password reminder, with no probing |
 
 Every finding has a severity (`OK`, `INFO`, `WARNING`, `CRITICAL`) and, where useful, a plain-English fix. The six new checks each have a guide in **[docs/guides](docs/guides/)**.
+
+## When a result looks wrong
+
+Preflight reads local configuration. It is not an antivirus, and it cannot see everything. A finding is a prompt to check, not a diagnosis. "Unknown" or "could not be read" means Preflight did not have enough information. It does not mean something is broken.
+
+Common reasons a result can be misleading:
+
+- A backup tool Preflight does not recognise is installed, so the backup check says none was found.
+- A password manager is installed but is not on Preflight's list.
+- Disk encryption is on, but Windows will not report it without an elevated terminal.
+- A browser extension has broad permissions but is trustworthy or unused.
+- The router check can find the gateway address, but it cannot know whether the admin password was changed.
+- Startup load is high because the apps are intentional.
+
+If a check is wrong, open an issue with your OS version, the check ID, and the finding text. False positives are treated as bugs. You can also exclude a check you do not want:
+
+```bash
+preflight check --skip router_defaults
+```
+
+A clean report is not a guarantee. Keep backups, install security updates, and use a supported operating system.
 
 ## Use it from a terminal
 
@@ -146,12 +171,28 @@ Output: `dist/Preflight-0.3.0-setup.exe`.
 
 ### Code signing
 
-The release workflow signs the Windows executable and installer **if** these repository secrets exist:
+A signing certificate is not included in a release. It is not something you download with Preflight.
+
+A code signing certificate is a digital identity for a publisher. The private key signs the built `.exe`. The matching public certificate and the signature are embedded in the `.exe`. Windows can then show who published the file and whether it changed after signing.
+
+The workflow signs the Windows executable and installer **if** these repository secrets exist:
 
 - `SIGNING_CERTIFICATE_BASE64`: a base64-encoded `.pfx`
 - `SIGNING_CERTIFICATE_PASSWORD`: its password
 
-Without a certificate the builds are unsigned, and Windows SmartScreen may show a warning. The workflow is ready. It just needs a certificate to be added.
+Those secrets live only in GitHub Actions. They are never published as release assets, and the private key is never shipped to users. The release contains the signed binary, not the certificate file or its password.
+
+Without the secrets, the builds are unsigned. Windows SmartScreen may warn because it cannot verify the publisher. That is not the same as detecting malware, but it also is not a guarantee of safety. Verify the SHA256 hash and download only from the official release.
+
+You can check the signature on Windows:
+
+```powershell
+Get-AuthenticodeSignature .\preflight.exe | Format-List Status,SignerCertificate
+```
+
+`Status: Valid` means Windows verified the signature. `Status: NotSigned` means this build has no certificate yet.
+
+A signature proves who published the file and that it has not changed since signing. It does not guarantee that the software is free of bugs or that every antivirus product will accept it. New or unsigned files sometimes trigger antivirus heuristics. That is called a false positive when the file is actually safe. Do not ignore a warning only because this README says so. Verify the hash, scan the file, and make your own decision.
 
 ## Example report
 
@@ -193,9 +234,9 @@ Without a certificate the builds are unsigned, and Windows SmartScreen may show 
 - [x] **v0.1**: four core checks, shareable reports, Windows launcher
 - [x] **v0.2**: standalone `.exe` and AppImage, installer, icon, offline-first docs
 - [x] **v0.3**: six new checks, NSIS installer, fix guides for every new finding
-- [ ] **v0.4**: HTML reports, JSON export, diff between runs, fleet summaries
+- [ ] **v0.4**: HTML reports, JSON export, diff between runs, fleet summaries, optional desktop viewer
 - [ ] **v0.5**: community contributions, plugin checks, docs site
-- [ ] **v1.0**: stable schema, signed builds, macOS parity
+- [ ] **v1.0**: stable schema, signed builds, verified in-app updates, macOS parity
 
 See [ROADMAP.md](ROADMAP.md) for the full plan and exit criteria for each milestone.
 
