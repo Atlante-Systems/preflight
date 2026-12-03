@@ -1,0 +1,71 @@
+"""Small cross-platform helpers shared by all checks.
+
+Everything here is read-only. Commands are run without a shell and with a
+timeout so a broken tool can never hang the whole report.
+"""
+
+from __future__ import annotations
+
+import platform
+import subprocess
+import sys
+
+IS_WINDOWS = sys.platform == "win32"
+IS_LINUX = sys.platform.startswith("linux")
+IS_MACOS = sys.platform == "darwin"
+
+
+def platform_label() -> str:
+    """Human-readable platform, e.g. 'Windows 11 (build 26100)'.
+
+    Windows 11 reports release '10' to Python, so the build number decides.
+    """
+    if IS_WINDOWS:
+        version = platform.version()
+        build_part = version.rsplit(".", 1)[-1]
+        try:
+            build = int(build_part)
+        except ValueError:
+            build = 0
+        name = "11" if build >= 22000 else "10" if build >= 10240 else platform.release()
+        return f"Windows {name} (build {build_part})"
+    if IS_MACOS:
+        return f"macOS {platform.mac_ver()[0]}"
+    return platform.platform()
+
+
+def hostname() -> str:
+    """The machine name, with a safe fallback."""
+    return platform.node() or "unknown-host"
+
+
+def run_command(args: list[str], timeout: int = 15) -> tuple[int, str, str]:
+    """Run a command safely.
+
+    Returns ``(returncode, stdout, stderr)``. Failures are returned as data
+    instead of raised, so checks can report "unavailable" gracefully.
+    """
+    try:
+        completed = subprocess.run(
+            args,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+            creationflags=subprocess.CREATE_NO_WINDOW if IS_WINDOWS else 0,
+        )
+    except FileNotFoundError:
+        return 127, "", f"command not found: {args[0]}"
+    except subprocess.TimeoutExpired:
+        return 124, "", f"timed out after {timeout}s: {args[0]}"
+    except OSError as exc:
+        return 1, "", str(exc)
+    return completed.returncode, completed.stdout.strip(), completed.stderr.strip()
+
+
+def powershell(script: str, timeout: int = 15) -> tuple[int, str, str]:
+    """Run a read-only PowerShell expression on Windows."""
+    return run_command(
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+        timeout=timeout,
+    )

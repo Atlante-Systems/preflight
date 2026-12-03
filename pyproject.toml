@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "atlante-preflight"
+version = "0.1.0"
+description = "Read-only PC health check with shareable reports"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Atlante Systems" }]
+keywords = ["health-check", "sysadmin", "windows", "linux", "diagnostics"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Systems Administration",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Atlante-Systems/preflight"
+Issues = "https://github.com/Atlante-Systems/preflight/issues"
+
+[project.scripts]
+preflight = "preflight.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["preflight*"]

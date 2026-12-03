@@ -1,0 +1,67 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from preflight.checks import disk_health, os_support
+from preflight.models import Severity
+
+
+class OsSupportTests(unittest.TestCase):
+    def test_parse_os_release(self):
+        content = 'NAME="Linux Mint"\nVERSION_ID="22"\nPRETTY_NAME="Linux Mint 22"\n# comment\n\n'
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "os-release"
+            path.write_text(content, encoding="utf-8")
+            info = os_support._parse_os_release(str(path))
+        self.assertEqual(info["NAME"], "Linux Mint")
+        self.assertEqual(info["VERSION_ID"], "22")
+        self.assertNotIn("# comment", info)
+
+    def test_windows_11_is_supported_by_build_number(self):
+        with patch.object(os_support.platform, "version", return_value="10.0.26100"):
+            finding = os_support._windows_finding()
+        self.assertEqual(finding.severity, Severity.OK)
+        self.assertIn("Windows 11", finding.title)
+
+    def test_windows_10_is_critical(self):
+        with patch.object(os_support.platform, "version", return_value="10.0.19045"):
+            finding = os_support._windows_finding()
+        self.assertEqual(finding.severity, Severity.CRITICAL)
+        self.assertIn("Windows 10", finding.title)
+
+
+class WindowsSmartTests(unittest.TestCase):
+    def test_physical_disk_json_is_parsed(self):
+        sample = '[{"FriendlyName":"Samsung SSD","HealthStatus":"Healthy"}]'
+        with patch.object(disk_health, "run_command", return_value=(0, sample, "")):
+            findings = disk_health._smart_findings_windows()
+        self.assertEqual(findings[0].severity, Severity.OK)
+        self.assertIn("Samsung SSD", findings[0].title)
+
+    def test_unhealthy_disk_is_critical(self):
+        sample = '[{"FriendlyName":"Old HDD","HealthStatus":"Unhealthy"}]'
+        with patch.object(disk_health, "run_command", return_value=(0, sample, "")):
+            findings = disk_health._smart_findings_windows()
+        self.assertEqual(findings[0].severity, Severity.CRITICAL)
+
+
+class DiskSpaceTests(unittest.TestCase):
+    def test_low_space_is_a_warning(self):
+        disk = disk_health.DiskUsage(mount="C:\\", total_gb=100, free_gb=8)
+        findings = disk_health._space_findings([disk])
+        self.assertEqual(findings[0].severity, Severity.WARNING)
+
+    def test_critical_space(self):
+        disk = disk_health.DiskUsage(mount="/", total_gb=100, free_gb=2)
+        findings = disk_health._space_findings([disk])
+        self.assertEqual(findings[0].severity, Severity.CRITICAL)
+
+    def test_healthy_space(self):
+        disk = disk_health.DiskUsage(mount="D:\\", total_gb=1000, free_gb=500)
+        findings = disk_health._space_findings([disk])
+        self.assertEqual(findings[0].severity, Severity.OK)
+
+
+if __name__ == "__main__":
+    unittest.main()
