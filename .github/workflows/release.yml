@@ -160,7 +160,11 @@ jobs:
       - name: Generate checksums
         run: |
           cd artifacts
-          find . -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          find . -type f ! -name SHA256SUMS.txt -print0 \
+            | sort -z \
+            | xargs -0 sha256sum \
+            | sed 's|  \./[^/]*/|  |' \
+            > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Create GitHub release

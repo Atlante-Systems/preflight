@@ -53,14 +53,14 @@ On Ubuntu 24.04 and newer you may need `sudo apt install libfuse2t64`, or run it
 
 ### Verify your download
 
-Every release includes `SHA256SUMS.txt`. Check it before running:
+Every release includes `SHA256SUMS.txt`. Download it into the same folder as the file you want to verify, then check the hash:
 
 ```powershell
 Get-FileHash .\preflight.exe -Algorithm SHA256
 ```
 
 ```bash
-sha256sum -c SHA256SUMS.txt
+sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
 ## Why this exists
