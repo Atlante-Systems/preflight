@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="console-application">
-  <id>io.github.atlantesystems.Preflight</id>
+  <id>io.github.atlantesystems.preflight</id>
   <name>Preflight</name>
   <summary>Read-only, offline PC health check with a shareable report</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
   <description>
     <p>
       Preflight checks whether your operating system is supported, your disks are
@@ -16,6 +18,9 @@
       cloud, and no upload. It writes one local report.
     </p>
   </description>
+  <provides>
+    <binary>preflight</binary>
+  </provides>
   <launchable type="desktop-id">preflight.desktop</launchable>
   <icon type="stock">preflight</icon>
   <categories>
@@ -35,7 +40,6 @@
   <developer id="io.github.atlantesystems">
     <name>Atlante Systems</name>
   </developer>
-  <project_license>MIT</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
     <release version="0.3.0" date="2026-12-03">

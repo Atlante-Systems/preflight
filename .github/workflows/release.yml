@@ -126,7 +126,7 @@ jobs:
           cp appimage/preflight.desktop AppDir/usr/share/applications/preflight.desktop
           cp assets/icon.png AppDir/preflight.png
           cp assets/icon.png AppDir/usr/share/icons/hicolor/256x256/apps/preflight.png
-          cp appimage/preflight.appdata.xml AppDir/usr/share/metainfo/preflight.appdata.xml
+          cp appimage/io.github.atlantesystems.preflight.appdata.xml AppDir/usr/share/metainfo/io.github.atlantesystems.preflight.appdata.xml
           chmod +x AppDir/AppRun AppDir/usr/bin/preflight
 
       - name: Build AppImage
