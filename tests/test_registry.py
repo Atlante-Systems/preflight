@@ -7,7 +7,18 @@ class RegistryTests(unittest.TestCase):
     def test_expected_checks_are_registered(self):
         self.assertEqual(
             {check.check_id for check in CHECKS},
-            {"os_support", "disk_health", "startup_load", "update_posture"},
+            {
+                "os_support",
+                "disk_health",
+                "disk_encryption",
+                "backup_status",
+                "startup_load",
+                "update_posture",
+                "local_admin",
+                "browser_extensions",
+                "password_manager",
+                "router_defaults",
+            },
         )
 
     def test_ids_are_unique(self):

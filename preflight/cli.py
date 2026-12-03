@@ -72,8 +72,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "list":
         print(f"Preflight {__version__} - available checks:")
         for check in CHECKS:
-            print(f"  {check.check_id:<16} {check.title}")
-            print(f"  {'':<16} {check.description}")
+            print(f"  {check.check_id:<20} {check.title}")
+            print(f"  {'':<20} {check.description}")
         return 0
 
     try:

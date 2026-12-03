@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="console-application">
+  <id>io.github.atlantesystems.Preflight</id>
+  <name>Preflight</name>
+  <summary>Read-only, offline PC health check with a shareable report</summary>
+  <description>
+    <p>
+      Preflight checks whether your operating system is supported, your disks are
+      healthy, startup is overloaded, updates are pending, backups exist, disks are
+      encrypted, browser extensions have broad access, the daily account is an
+      administrator, the router may still use a factory password, and a password
+      manager is installed.
+    </p>
+    <p>
+      It is read-only and fully offline. There is no telemetry, no account, no
+      cloud, and no upload. It writes one local report.
+    </p>
+  </description>
+  <launchable type="desktop-id">preflight.desktop</launchable>
+  <icon type="stock">preflight</icon>
+  <categories>
+    <category>System</category>
+    <category>Monitor</category>
+  </categories>
+  <keywords>
+    <keyword>health</keyword>
+    <keyword>check</keyword>
+    <keyword>diagnostics</keyword>
+    <keyword>security</keyword>
+    <keyword>disk</keyword>
+    <keyword>updates</keyword>
+  </keywords>
+  <url type="homepage">https://github.com/Atlante-Systems/preflight</url>
+  <url type="bugtracker">https://github.com/Atlante-Systems/preflight/issues</url>
+  <developer id="io.github.atlantesystems">
+    <name>Atlante Systems</name>
+  </developer>
+  <project_license>MIT</project_license>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.3.0" date="2026-12-03">
+      <description>
+        <p>Adds six new checks, NSIS installer, and fix guides.</p>
+      </description>
+    </release>
+    <release version="0.2.0" date="2026-12-03">
+      <description>
+        <p>Adds standalone Windows and Linux builds and offline-first documentation.</p>
+      </description>
+    </release>
+  </releases>
+</component>

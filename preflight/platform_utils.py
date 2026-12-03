@@ -9,6 +9,7 @@ from __future__ import annotations
 import platform
 import subprocess
 import sys
+from functools import lru_cache
 
 IS_WINDOWS = sys.platform == "win32"
 IS_LINUX = sys.platform.startswith("linux")
@@ -69,3 +70,43 @@ def powershell(script: str, timeout: int = 15) -> tuple[int, str, str]:
         ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
         timeout=timeout,
     )
+
+
+@lru_cache(maxsize=1)
+def installed_windows_apps() -> list[str]:
+    """Display names from the Windows uninstall registry keys.
+
+    This is a read-only way to notice installed software. It returns an empty
+    list on other platforms, so callers do not need to guard on the OS.
+    """
+    if not IS_WINDOWS:
+        return []
+
+    import winreg  # only available on Windows
+
+    roots = [
+        (winreg.HKEY_LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion\Uninstall"),
+        (winreg.HKEY_LOCAL_MACHINE, r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+        (winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Uninstall"),
+    ]
+    names: list[str] = []
+    for root, path in roots:
+        try:
+            with winreg.OpenKey(root, path) as parent:
+                index = 0
+                while True:
+                    try:
+                        subkey = winreg.EnumKey(parent, index)
+                    except OSError:
+                        break
+                    index += 1
+                    try:
+                        with winreg.OpenKey(parent, subkey) as key:
+                            value, _ = winreg.QueryValueEx(key, "DisplayName")
+                            if value:
+                                names.append(str(value))
+                    except OSError:
+                        continue
+        except OSError:
+            continue
+    return names

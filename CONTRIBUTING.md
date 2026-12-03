@@ -28,13 +28,14 @@ Thanks for helping. The project is deliberately built so that **one check = one 
 3. Register it in `preflight/registry.py` by importing the module and adding one `Check(...)` entry.
 4. Add a test under `tests/`.
 5. Update the checks table in `README.md`.
+6. Add a plain-English guide in `docs/guides/` if the finding needs more than a one-line fix.
 
 ## Rules for checks
 
 - **Read-only.** Never write files, change settings, install anything, or reboot.
 - **No third-party packages.** Standard library only, so the tool works anywhere.
 - **No shell=True.** Use `platform_utils.run_command()` with an argument list.
-- **Always give a timeout** to commands — a hung command should not hang the report.
+- **Always give a timeout** to commands. A hung command should not hang the report.
 - **Degrade gracefully.** If a feature is unavailable (no `smartctl`, no permission), return an `INFO` finding explaining why. Never crash the whole report.
 - **Explain severity.** `CRITICAL` means security or data loss risk; `WARNING` means worth fixing; `OK` and `INFO` are self-explanatory.
 - **Write for a non-technical person.** The report is often read by someone who does not work in IT.

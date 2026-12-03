@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here.
 
+## [0.3.0] - 2026-12-03
+
+Broader checks and a permissive installer toolchain.
+
+- Added `backup_status` for File History, Time Machine, Timeshift, deja-dup, and common backup apps
+- Added `disk_encryption` for BitLocker, LUKS, and FileVault
+- Added `browser_extensions` with broad-permission flags and an "unknown = not judged" rule
+- Added `local_admin` for daily-account administrator rights
+- Added `router_defaults` with a gateway address and a manual password reminder. It never connects to the router.
+- Added `password_manager` for dedicated password manager presence
+- Added a plain-English fix guide in `docs/guides/` for every new finding
+- Switched the Windows installer from Inno Setup to NSIS, which is free for commercial use
+- Added AppStream metadata to the AppImage
+- Added 22 new tests, bringing the suite to 48
+- Updated the README check table, download names, roadmap, and offline guarantees
+
 ## [0.2.0] - 2026-12-03
 
 Easy-to-run release.
