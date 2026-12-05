@@ -2,10 +2,21 @@
 
 All notable changes to this project are documented here.
 
-## [Unreleased]
+## [0.4.0] - 2026-12-05
 
-- Clarified code signing, unsigned releases, and false positives in the README
-- Added the planned desktop viewer and safe update path to the roadmap
+Reports that travel.
+
+- Added a self-contained HTML report with severity colours and print/PDF styling
+- Added JSON and CSV export alongside Markdown and plain text
+- Added a versioned JSON report schema for scripts and later comparisons
+- Added `preflight baseline` for an explicit local baseline snapshot
+- Added `preflight diff` for new, resolved, improved, and worsened findings
+- Added `preflight fleet` for an anonymised multi-machine summary
+- Added `--redact` to replace hostnames and common drive or mount labels
+- Neutralised spreadsheet formulas in CSV cells before export
+- Added 19 new tests, bringing the suite to 67
+- Clarified unsigned releases and false-positive guidance in the README
+- Kept report generation local, read-only, and free of network requests
 
 ## [0.3.0] - 2026-12-03
 

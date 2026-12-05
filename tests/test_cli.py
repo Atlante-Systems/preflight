@@ -1,6 +1,8 @@
 import contextlib
 import io
+import tempfile
 import unittest
+from pathlib import Path
 
 from preflight.cli import _parse_ids, _select_checks, main
 
@@ -41,6 +43,49 @@ class CommandTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
             main(["check", "--only", "os_support"])
         self.assertIn("running os_support", stderr.getvalue())
+
+    def test_baseline_and_diff_commands_round_trip(self):
+        with tempfile.TemporaryDirectory() as directory:
+            baseline = Path(directory) / "baseline.json"
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(
+                    main(["baseline", "--only", "os_support", "-o", str(baseline)]),
+                    0,
+                )
+            self.assertTrue(baseline.is_file())
+
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                code = main(["diff", str(baseline), str(baseline), "--format", "json"])
+            self.assertEqual(code, 0)
+            self.assertIn('"summary"', out.getvalue())
+
+    def test_check_html_format(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = main(["check", "--only", "os_support", "--format", "html"])
+        self.assertEqual(code, 0)
+        self.assertIn("<!doctype html>", out.getvalue())
+
+    def test_check_csv_and_fleet_command(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / "report.json"
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(
+                    main(["check", "--only", "os_support", "--format", "json", "-o", str(report)]),
+                    0,
+                )
+
+            csv_out = io.StringIO()
+            with contextlib.redirect_stdout(csv_out), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(main(["check", "--only", "os_support", "--format", "csv"]), 0)
+            self.assertIn("check_id,check_title", csv_out.getvalue())
+
+            fleet_out = io.StringIO()
+            with contextlib.redirect_stdout(fleet_out), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(main(["fleet", str(report)]), 0)
+            self.assertIn("# Preflight fleet summary", fleet_out.getvalue())
+            self.assertIn("machine-1", fleet_out.getvalue())
 
 
 if __name__ == "__main__":

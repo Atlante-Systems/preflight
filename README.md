@@ -35,7 +35,7 @@ Grab the latest build from **[Releases](https://github.com/Atlante-Systems/prefl
 
 | File | What it is |
 |---|---|
-| `Preflight-0.3.0-setup.exe` | Installer. Adds Start Menu and optional desktop shortcuts. Per-user install, no admin required. Built with NSIS. |
+| `Preflight-0.4.0-setup.exe` | Installer. Adds Start Menu and optional desktop shortcuts. Per-user install, no admin required. Built with NSIS. |
 | `preflight.exe` | Portable single file. Double-click it and the report opens. |
 
 Double-clicking either one runs every check, writes `preflight-report.md` next to the executable, and opens the report in Notepad. The report stays on your machine.
@@ -44,11 +44,11 @@ Double-clicking either one runs every check, writes `preflight-report.md` next t
 
 | File | What it is |
 |---|---|
-| `Preflight-v0.3.0-x86_64.AppImage` | Portable AppImage. |
+| `Preflight-v0.4.0-x86_64.AppImage` | Portable AppImage. |
 
 ```bash
-chmod +x Preflight-v0.3.0-x86_64.AppImage
-./Preflight-v0.3.0-x86_64.AppImage
+chmod +x Preflight-v0.4.0-x86_64.AppImage
+./Preflight-v0.4.0-x86_64.AppImage
 ```
 
 On Ubuntu 24.04 and newer you may need `sudo apt install libfuse2t64`, or run it with `--appimage-extract-and-run`.
@@ -65,7 +65,7 @@ Get-FileHash .\preflight.exe -Algorithm SHA256
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
-Current releases are unsigned. Windows SmartScreen may warn because it cannot verify the publisher. That is not the same as detecting malware. Download only from the official release and verify the SHA256 hash. [Signing is explained below](#code-signing).
+Current releases are unsigned. Windows SmartScreen may warn because it cannot verify the publisher. That is not the same as detecting malware. Download only from the official release and verify the SHA256 hash.
 
 ## Why this exists
 
@@ -88,7 +88,7 @@ Preflight puts it in one place, makes no changes, needs no account, and explains
 | `password_manager` | Password manager | Whether a dedicated password manager is installed |
 | `router_defaults` | Router defaults | Gateway address and a manual factory-password reminder, with no probing |
 
-Every finding has a severity (`OK`, `INFO`, `WARNING`, `CRITICAL`) and, where useful, a plain-English fix. The six new checks each have a guide in **[docs/guides](docs/guides/)**.
+Every finding has a severity (`OK`, `INFO`, `WARNING`, `CRITICAL`) and, where useful, a plain-English fix. For guidance on what a result means and how to fix it, see **[docs/guides](docs/guides/)**.
 
 ## When a result looks wrong
 
@@ -124,6 +124,42 @@ preflight check --fail-on critical
 ```
 
 `--fail-on` makes the process exit with code `1`, which is useful in scripts.
+
+## Share reports and compare machines
+
+Every report is written locally. Nothing is uploaded, and no account is needed.
+
+Choose a format with `--format`:
+
+```bash
+preflight check --format html -o report.html
+preflight check --format json -o report.json
+preflight check --format csv -o report.csv
+```
+
+The HTML report is self-contained and print-friendly, so it can be saved as a PDF from any browser. JSON is the format used for comparisons. CSV opens in a spreadsheet.
+
+### Baseline and diff
+
+Save a local baseline, then compare a later JSON report against it:
+
+```bash
+preflight baseline -o preflight-baseline.json
+preflight check --format json -o report.json
+preflight diff preflight-baseline.json report.json -o changes.md
+```
+
+`preflight diff` accepts the JSON reports produced by `baseline` or `check --format json`. It shows new findings, resolved findings, and severity changes.
+
+### Fleet summary
+
+Combine reports from several machines into one anonymised summary:
+
+```bash
+preflight fleet office-pc.json laptop.json server.json -o fleet.md
+```
+
+Fleet summaries always redact hostnames and common drive or mount labels. For a single report, add `--redact` to `check`, `baseline`, or `diff`.
 
 ## Run from source
 
@@ -165,34 +201,9 @@ winget install NSIS.NSIS
 makensis installer\preflight.nsi
 ```
 
-Output: `dist/Preflight-0.3.0-setup.exe`.
+Output: `dist/Preflight-0.4.0-setup.exe`.
 
 **Linux AppImage:** the release workflow builds one automatically. To do it locally, assemble `AppDir` as shown in `.github/workflows/release.yml`, then run `appimagetool AppDir Preflight-x86_64.AppImage`.
-
-### Code signing
-
-A signing certificate is not included in a release. It is not something you download with Preflight.
-
-A code signing certificate is a digital identity for a publisher. The private key signs the built `.exe`. The matching public certificate and the signature are embedded in the `.exe`. Windows can then show who published the file and whether it changed after signing.
-
-The workflow signs the Windows executable and installer **if** these repository secrets exist:
-
-- `SIGNING_CERTIFICATE_BASE64`: a base64-encoded `.pfx`
-- `SIGNING_CERTIFICATE_PASSWORD`: its password
-
-Those secrets live only in GitHub Actions. They are never published as release assets, and the private key is never shipped to users. The release contains the signed binary, not the certificate file or its password.
-
-Without the secrets, the builds are unsigned. Windows SmartScreen may warn because it cannot verify the publisher. That is not the same as detecting malware, but it also is not a guarantee of safety. Verify the SHA256 hash and download only from the official release.
-
-You can check the signature on Windows:
-
-```powershell
-Get-AuthenticodeSignature .\preflight.exe | Format-List Status,SignerCertificate
-```
-
-`Status: Valid` means Windows verified the signature. `Status: NotSigned` means this build has no certificate yet.
-
-A signature proves who published the file and that it has not changed since signing. It does not guarantee that the software is free of bugs or that every antivirus product will accept it. New or unsigned files sometimes trigger antivirus heuristics. That is called a false positive when the file is actually safe. Do not ignore a warning only because this README says so. Verify the hash, scan the file, and make your own decision.
 
 ## Example report
 
@@ -201,7 +212,7 @@ A signature proves who published the file and that it has not changed since sign
 
 - **Host:** DESKTOP-EXAMPLE
 - **Platform:** Windows 11 (build 26100)
-- **Generated:** 2026-12-03 18:42 UTC
+- **Generated:** 2026-12-05 18:42 UTC
 - **Overall:** NEEDS ATTENTION
 
 ## Summary
@@ -215,13 +226,13 @@ A signature proves who published the file and that it has not changed since sign
 
 ## Checks
 
-### Disk health: WARNING
+### Disk health - WARNING
 
 - **WARNING - Low free space on C:\**
   - Detail: 7.4 GB free of 256.0 GB (3%) on C:\.
   - Fix: Clear temporary files or move large files to another drive before it fills up.
 
-### Backup status: WARNING
+### Backup status - WARNING
 
 - **WARNING - No backup configuration was found**
   - Detail: Preflight found no File History configuration and no common backup app.
@@ -233,10 +244,10 @@ A signature proves who published the file and that it has not changed since sign
 
 - [x] **v0.1**: four core checks, shareable reports, Windows launcher
 - [x] **v0.2**: standalone `.exe` and AppImage, installer, icon, offline-first docs
-- [x] **v0.3**: six new checks, NSIS installer, fix guides for every new finding
-- [ ] **v0.4**: HTML reports, JSON export, diff between runs, fleet summaries, optional desktop viewer
+- [x] **v0.3**: broader checks, NSIS installer, fix guides for every new finding
+- [x] **v0.4**: HTML, JSON, and CSV reports, baseline diff, fleet summaries, redaction
 - [ ] **v0.5**: community contributions, plugin checks, docs site
-- [ ] **v1.0**: stable schema, signed builds, verified in-app updates, macOS parity
+- [ ] **v1.0**: stable schema, signed builds, macOS parity
 
 See [ROADMAP.md](ROADMAP.md) for the full plan and exit criteria for each milestone.
 

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from ..models import Finding, Severity
 from ..platform_utils import IS_LINUX, IS_MACOS, IS_WINDOWS, powershell, run_command

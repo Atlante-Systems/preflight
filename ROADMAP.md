@@ -56,24 +56,24 @@ Each of these is a single new file under `preflight/checks/`. All remain read-on
 
 ---
 
-## v0.4: Reports that travel (Next)
+## v0.4: Reports that travel (Done)
 
 A consultant should be able to run Preflight on ten machines and hand over one useful document.
 
-- [ ] HTML report with severity colours, print and PDF friendly
-- [ ] JSON and CSV export for people who want to process results
-- [ ] `preflight diff` to compare two reports and show what improved or got worse
-- [ ] Locally stored baseline snapshot (opt-in, never uploaded)
-- [ ] Fleet mode: combine reports from several machines into one anonymised summary
-- [ ] Redaction option for hostnames and drive labels before sharing
-- [ ] Optional desktop viewer: choose which checks run, then read the report in the app
-- [ ] "Open releases page" button for manual updates, with no background network request
+- [x] HTML report with severity colours, print and PDF friendly
+- [x] JSON and CSV export for people who want to process results
+- [x] Versioned JSON report schema for local tools and later comparisons
+- [x] `preflight diff` to compare two reports and show what improved or got worse
+- [x] Locally stored baseline snapshot (opt-in, never uploaded)
+- [x] Fleet mode: combine reports from several machines into one anonymised summary
+- [x] Redaction option for hostnames and drive labels before sharing
+- [x] Documented report, baseline, diff, and fleet commands in the README
 
-**Exit criteria:** a non-technical user can run selected checks and read the report in the app, and a consultant can produce one client-ready report without manual editing.
+**Exit criteria met:** a consultant can save a baseline, compare later runs, and combine several machines into one shareable summary without uploading anything.
 
 ---
 
-## v0.5: Community and contributors (Planned)
+## v0.5: Community and contributors (Next)
 
 - [ ] Fill the first `good first issue` items so new contributors have somewhere to start
 - [ ] Plugin discovery via Python entry points, so checks can live in separate repositories
@@ -88,10 +88,9 @@ A consultant should be able to run Preflight on ten machines and hand over one u
 
 ## v1.0: Stable (Planned)
 
-- [ ] Freeze the check result schema and version the report format
+- [ ] Freeze the check result schema and keep the report format backward compatible
 - [ ] Semantic versioning with published release notes for every tag
 - [ ] Signed Windows binary and reproducible Linux packages (`.deb`, Flatpak)
-- [ ] Verified in-app updates with explicit consent, hash checks, and signature checks
 - [ ] `SECURITY.md` and `CODE_OF_CONDUCT.md`
 - [ ] macOS check parity so all three platforms behave the same
 
@@ -103,6 +102,7 @@ A consultant should be able to run Preflight on ten machines and hand over one u
 
 These need a decision before they become roadmap items:
 
+- A small GUI front-end for people who will never touch a terminal
 - Scheduled runs with local history ("your disk space over the last 90 days")
 - A hosted team dashboard. This would change the project from a local tool into a service, so it needs a separate discussion.
 - Deeper macOS support

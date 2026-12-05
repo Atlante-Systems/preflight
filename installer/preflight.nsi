@@ -8,7 +8,7 @@ SetCompressor /SOLID lzma
 !include "MUI2.nsh"
 
 !define APP_NAME "Preflight"
-!define APP_VERSION "0.3.0"
+!define APP_VERSION "0.4.0"
 !define APP_PUBLISHER "Atlante Systems"
 !define APP_URL "https://github.com/Atlante-Systems/preflight"
 !define APP_EXE "preflight.exe"
@@ -21,7 +21,7 @@ InstallDirRegKey HKCU "${UNINST_KEY}" "InstallLocation"
 RequestExecutionLevel user
 BrandingText "Atlante Systems"
 
-VIProductVersion "0.3.0.0"
+VIProductVersion "0.4.0.0"
 VIAddVersionKey "ProductName" "${APP_NAME}"
 VIAddVersionKey "ProductVersion" "${APP_VERSION}"
 VIAddVersionKey "CompanyName" "${APP_PUBLISHER}"

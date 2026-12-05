@@ -10,6 +10,10 @@ appimagetool
 *.AppImage
 report.md
 report.txt
+report.html
+report.csv
+report.json
 preflight-report.md
+preflight-baseline.json
 *.pfx
 .DS_Store
