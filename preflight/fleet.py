@@ -6,6 +6,7 @@ import json
 from typing import Any
 
 from .constants import SCHEMA_VERSION
+from .i18n import severity_label, t
 from .models import SEVERITY_ORDER, Severity
 from .snapshot import generated_at_iso, overall_text, redact_snapshot
 
@@ -53,7 +54,7 @@ def _clean(text: object) -> str:
 def build_fleet(snapshots: list[dict[str, Any]], *, redact: bool = True) -> dict[str, Any]:
     """Aggregate snapshots, redacting machine names by default."""
     if not snapshots:
-        raise ValueError("at least one report is required")
+        raise ValueError(t("fleet.requires_report"))
 
     normalized: list[dict[str, Any]] = []
     for index, snapshot in enumerate(snapshots):
@@ -83,8 +84,8 @@ def build_fleet(snapshots: list[dict[str, Any]], *, redact: bool = True) -> dict
             machines_with_criticals += 1
         machines.append(
             {
-                "host": str(snapshot.get("host", "unknown-host")),
-                "platform": str(snapshot.get("platform", "unknown platform")),
+                "host": str(snapshot.get("host", t("fleet.unknown_host"))),
+                "platform": str(snapshot.get("platform", t("fleet.unknown_platform"))),
                 "overall": overall,
                 "summary": counts,
             }
@@ -166,27 +167,31 @@ def render_fleet_markdown(fleet: dict[str, Any]) -> str:
     """Render an anonymised Markdown fleet summary."""
     summary = fleet["summary"]
     lines = [
-        "# Preflight fleet summary",
+        f"# {t('fleet.title')}",
         "",
-        f"- **Machines:** {summary['machines']}",
-        f"- **Overall:** {summary['overall_text']} ({summary['overall']})",
-        f"- **Machines with warnings:** {summary['machines_with_warnings']}",
-        f"- **Machines with critical findings:** {summary['machines_with_criticals']}",
+        f"- **{t('fleet.machines')}:** {summary['machines']}",
+        f"- **{t('fleet.overall')}:** {summary['overall_text']} "
+        f"({severity_label(summary['overall'])})",
+        f"- **{t('fleet.machines_with_warnings')}:** {summary['machines_with_warnings']}",
+        f"- **{t('fleet.machines_with_criticals')}:** {summary['machines_with_criticals']}",
         "",
-        "## Severity totals",
+        f"## {t('fleet.severity_totals')}",
         "",
-        "| Severity | Findings |",
+        f"| {t('report.severity')} | {t('fleet.findings')} |",
         "|---|---:|",
     ]
     for severity in SEVERITY_ROWS:
-        lines.append(f"| {severity} | {summary['severity_counts'].get(severity, 0)} |")
+        lines.append(
+            f"| {severity_label(severity)} | {summary['severity_counts'].get(severity, 0)} |"
+        )
 
     lines.extend(
         [
             "",
-            "## Checks",
+            f"## {t('fleet.checks')}",
             "",
-            "| Check | Machines | Critical | Warning | Info | OK |",
+            f"| {t('fleet.check')} | {t('fleet.machines')} | {t('fleet.critical')} | "
+            f"{t('fleet.warning')} | {t('fleet.info')} | {t('fleet.ok')} |",
             "|---|---:|---:|---:|---:|---:|",
         ]
     )
@@ -201,29 +206,33 @@ def render_fleet_markdown(fleet: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "## Most common findings",
+            f"## {t('fleet.most_common_findings')}",
             "",
-            "| Finding | Check | Severity | Machines |",
+            f"| {t('gui.finding')} | {t('fleet.check')} | {t('report.severity')} | "
+            f"{t('fleet.machines')} |",
             "|---|---|---|---:|",
         ]
     )
     if not fleet["findings"]:
-        lines.append("| None |  |  | 0 |")
+        lines.append(f"| {t('fleet.none')} |  |  | 0 |")
     else:
         for finding in fleet["findings"][:20]:
             lines.append(
                 f"| {_clean(finding['title'])} | {_clean(finding['check_id'])} | "
-                f"{finding['severity']} | {finding['machines']} |"
+                f"{severity_label(finding['severity'])} | {finding['machines']} |"
             )
     if len(fleet["findings"]) > 20:
-        lines.append(f"| ...and {len(fleet['findings']) - 20} more |  |  |  |")
+        lines.append(
+            f"| {t('fleet.and_more', count=len(fleet['findings']) - 20)} |  |  |  |"
+        )
 
     lines.extend(
         [
             "",
-            "## Machines",
+            f"## {t('fleet.machines_section')}",
             "",
-            "| Host | Platform | Overall | Critical | Warning |",
+            f"| {t('fleet.host')} | {t('fleet.platform')} | {t('fleet.overall')} | "
+            f"{t('fleet.critical')} | {t('fleet.warning')} |",
             "|---|---|---|---:|---:|",
         ]
     )
@@ -231,18 +240,11 @@ def render_fleet_markdown(fleet: dict[str, Any]) -> str:
         counts = machine["summary"]
         lines.append(
             f"| {_clean(machine['host'])} | {_clean(machine['platform'])} | "
-            f"{machine['overall']} | {counts.get('CRITICAL', 0)} | {counts.get('WARNING', 0)} |"
+            f"{severity_label(machine['overall'])} | {counts.get('CRITICAL', 0)} | "
+            f"{counts.get('WARNING', 0)} |"
         )
 
-    lines.extend(
-        [
-            "",
-            "---",
-            "",
-            "Hostnames and common mount labels are always redacted. Nothing was uploaded.",
-            "",
-        ]
-    )
+    lines.extend(["", "---", "", t("fleet.footer"), ""])
     return "\n".join(lines)
 
 
@@ -250,48 +252,53 @@ def render_fleet_text(fleet: dict[str, Any]) -> str:
     """Render a plain-text fleet summary."""
     summary = fleet["summary"]
     lines = [
-        "PREFLIGHT FLEET SUMMARY",
-        f"Machines: {summary['machines']}",
-        f"Overall:  {summary['overall_text']} ({summary['overall']})",
-        f"Machines with warnings:  {summary['machines_with_warnings']}",
-        f"Machines with criticals: {summary['machines_with_criticals']}",
+        t("fleet.title").upper(),
+        f"{t('fleet.machines')}: {summary['machines']}",
+        f"{t('fleet.overall')}:  {summary['overall_text']} "
+        f"({severity_label(summary['overall'])})",
+        f"{t('fleet.machines_with_warnings')}:  {summary['machines_with_warnings']}",
+        f"{t('fleet.machines_with_criticals')}: {summary['machines_with_criticals']}",
         "",
-        "SEVERITY TOTALS",
+        t("fleet.severity_totals").upper(),
     ]
     for severity in SEVERITY_ROWS:
-        lines.append(f"  {severity:<8} {summary['severity_counts'].get(severity, 0)}")
+        label = severity_label(severity)
+        lines.append(f"  {label:<8} {summary['severity_counts'].get(severity, 0)}")
 
-    lines.extend(["", "CHECKS"])
+    lines.extend(["", t("fleet.checks").upper()])
     for check in fleet["checks"]:
         severities = check["severities"]
         lines.append(
-            f"  {check['id']}: machines={check['machines']} "
-            f"critical={severities.get('CRITICAL', 0)} "
-            f"warning={severities.get('WARNING', 0)} "
-            f"info={severities.get('INFO', 0)} ok={severities.get('OK', 0)}"
+            f"  {check['id']}: {t('fleet.machines').lower()}={check['machines']} "
+            f"{t('fleet.critical').lower()}={severities.get('CRITICAL', 0)} "
+            f"{t('fleet.warning').lower()}={severities.get('WARNING', 0)} "
+            f"{t('fleet.info').lower()}={severities.get('INFO', 0)} "
+            f"{t('fleet.ok').lower()}={severities.get('OK', 0)}"
         )
 
-    lines.extend(["", "MOST COMMON FINDINGS"])
+    lines.extend(["", t("fleet.most_common_findings").upper()])
     if not fleet["findings"]:
-        lines.append("  None")
+        lines.append(f"  {t('fleet.none')}")
     else:
         for finding in fleet["findings"][:20]:
             lines.append(
-                f"  {finding['severity']}: {finding['title']} "
-                f"[{finding['check_id']}] on {finding['machines']} machine(s)"
+                f"  {severity_label(finding['severity'])}: {finding['title']} "
+                f"[{finding['check_id']}] {finding['machines']}"
             )
     if len(fleet["findings"]) > 20:
-        lines.append(f"  ...and {len(fleet['findings']) - 20} more")
+        lines.append(f"  {t('fleet.and_more', count=len(fleet['findings']) - 20)}")
 
-    lines.extend(["", "MACHINES"])
+    lines.extend(["", t("fleet.machines_section").upper()])
     for machine in fleet["machines"]:
         counts = machine["summary"]
         lines.append(
-            f"  {machine['host']} | {machine['platform']} | {machine['overall']} | "
-            f"critical={counts.get('CRITICAL', 0)} warning={counts.get('WARNING', 0)}"
+            f"  {machine['host']} | {machine['platform']} | "
+            f"{severity_label(machine['overall'])} | "
+            f"{t('fleet.critical').lower()}={counts.get('CRITICAL', 0)} "
+            f"{t('fleet.warning').lower()}={counts.get('WARNING', 0)}"
         )
 
-    lines.extend(["", "Hostnames and common mount labels are always redacted. Nothing was uploaded.", ""])
+    lines.extend(["", t("fleet.footer"), ""])
     return "\n".join(lines)
 
 

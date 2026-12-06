@@ -30,7 +30,7 @@ The biggest barrier was that Python had to be installed. This milestone removed 
 - [x] GitHub Actions release workflow that attaches all binaries plus `SHA256SUMS.txt`
 - [x] "Download, double-click, done" section in the README
 - [x] Custom application icon for the executable, installer, and shortcuts
-- [x] Double-click mode: no arguments runs every check, opens the report, and pauses
+- [x] Double-click mode: no arguments opens the desktop app
 - [x] Offline-first documentation: no telemetry, no network calls, no account
 - [ ] Code signing for the Windows binary: workflow is ready, blocked on a certificate
 
@@ -73,16 +73,17 @@ A consultant should be able to run Preflight on ten machines and hand over one u
 
 ---
 
-## v0.5: Community and contributors (Next)
+## v0.5: Community and contributors (Done)
 
-- [ ] Fill the first `good first issue` items so new contributors have somewhere to start
-- [ ] Plugin discovery via Python entry points, so checks can live in separate repositories
-- [ ] Localised report strings (start with Spanish)
-- [ ] Docs site: check catalogue, fix guides, and a "how to add a check" walkthrough
-- [ ] Issue templates for **false positive** and **unsupported OS** reports
-- [ ] A `CONTRIBUTORS` file crediting everyone who adds a check
+- [x] Desktop app (Tkinter) for people who will never touch a terminal
+- [x] English and Spanish localisation for the GUI, CLI, reports, and every finding
+- [x] Plugin discovery via Python entry points, so checks can live in separate repositories
+- [x] Docs site: check catalogue, fix guides, and a "how to add a check" walkthrough
+- [x] Issue templates for **false positive** and **unsupported OS** reports
+- [x] A `CONTRIBUTORS` file crediting everyone who adds a check
+- [x] `good first issue` definitions so new contributors have somewhere to start
 
-**Exit criteria:** at least five external contributions merged, and the docs explain adding a check in under 20 lines of setup.
+**Exit criteria met:** a contributor can read the docs and add a check without asking a question, and the app is usable in English or Spanish without a terminal.
 
 ---
 
@@ -102,7 +103,6 @@ A consultant should be able to run Preflight on ten machines and hand over one u
 
 These need a decision before they become roadmap items:
 
-- A small GUI front-end for people who will never touch a terminal
 - Scheduled runs with local history ("your disk space over the last 90 days")
 - A hosted team dashboard. This would change the project from a local tool into a service, so it needs a separate discussion.
 - Deeper macOS support

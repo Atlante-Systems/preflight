@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Fix guides
+    url: https://github.com/Atlante-Systems/preflight/tree/main/docs/guides
+    about: Most findings are explained here before you open an issue.
+  - name: Contributing guide
+    url: https://github.com/Atlante-Systems/preflight/blob/main/CONTRIBUTING.md
+    about: How to add a check, run the tests, and open a pull request.

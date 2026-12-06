@@ -7,9 +7,9 @@ import shutil
 import string
 from dataclasses import dataclass
 
+from ..i18n import t
 from ..models import Finding, Severity
 from ..platform_utils import IS_LINUX, IS_WINDOWS, run_command
-
 
 TITLE = "Disk health"
 DESCRIPTION = "Looks for SMART failures and dangerously low free space."
@@ -41,32 +41,35 @@ def _space_findings(disks: list[DiskUsage]) -> list[Finding]:
     findings: list[Finding] = []
     for disk in disks:
         pct = disk.free_percent
-        detail = (
-            f"{_format_gb(disk.free_gb)} free of {_format_gb(disk.total_gb)} "
-            f"({pct:.0f}%) on {disk.mount}."
+        detail = t(
+            "disk.space.detail",
+            free=_format_gb(disk.free_gb),
+            total=_format_gb(disk.total_gb),
+            percent=f"{pct:.0f}",
+            mount=disk.mount,
         )
         if disk.free_gb < CRITICAL_FREE_GB or pct < CRITICAL_FREE_PERCENT:
             findings.append(
                 Finding(
-                    title=f"Critically low free space on {disk.mount}",
-                    detail=detail + " Updates and backups may fail.",
+                    title=t("disk.space.critical_title", mount=disk.mount),
+                    detail=detail + t("disk.space.critical_suffix"),
                     severity=Severity.CRITICAL,
-                    fix="Free up space now: empty recycle bin, remove large downloads, or move files off the drive.",
+                    fix=t("disk.space.critical_fix"),
                 )
             )
         elif disk.free_gb < LOW_FREE_GB or pct < LOW_FREE_PERCENT:
             findings.append(
                 Finding(
-                    title=f"Low free space on {disk.mount}",
+                    title=t("disk.space.low_title", mount=disk.mount),
                     detail=detail,
                     severity=Severity.WARNING,
-                    fix="Clear temporary files or move large files to another drive before it fills up.",
+                    fix=t("disk.space.low_fix"),
                 )
             )
         else:
             findings.append(
                 Finding(
-                    title=f"Healthy free space on {disk.mount}",
+                    title=t("disk.space.ok_title", mount=disk.mount),
                     detail=detail,
                     severity=Severity.OK,
                 )
@@ -158,19 +161,19 @@ def _smart_findings_windows() -> list[Finding]:
             lowered = status.lower()
             if lowered in {"healthy", "ok"}:
                 severity = Severity.OK
-                detail = f"{name} reports HealthStatus '{status}'. This is not a full SMART surface-scan."
+                detail = t("disk.smart.healthy_detail", name=name, status=status)
             elif lowered in {"unhealthy", "failed", "lost communication", "not healthy"}:
                 severity = Severity.CRITICAL
-                detail = f"{name} reports HealthStatus '{status}'. Back up important files immediately."
+                detail = t("disk.smart.unhealthy_detail", name=name, status=status)
             else:
                 severity = Severity.WARNING
-                detail = f"{name} reports HealthStatus '{status}', which Preflight cannot interpret."
+                detail = t("disk.smart.unknown_detail", name=name, status=status)
             findings.append(
                 Finding(
-                    title=f"Disk health for {name}: {status}",
+                    title=t("disk.smart.title", name=name, status=status),
                     detail=detail,
                     severity=severity,
-                    fix="Check the drive with the manufacturer's tool if this result looks wrong.",
+                    fix=t("disk.smart.fix"),
                 )
             )
         return findings
@@ -183,25 +186,25 @@ def _smart_findings_windows() -> list[Finding]:
     if not rows:
         return [
             Finding(
-                title="SMART status could not be read",
-                detail="Neither Get-PhysicalDisk nor WMI SMART data was available.",
+                title=t("disk.smart.unreadable_title"),
+                detail=t("disk.smart.unreadable_detail"),
                 severity=Severity.INFO,
-                fix="Run Preflight from an elevated terminal, or check drive health in the manufacturer's tool.",
+                fix=t("disk.smart.unreadable_fix"),
             )
         ]
     if any(str(row.get("PredictFailure", "")).lower() == "true" for row in rows):
         return [
             Finding(
-                title="Windows reports a predicted disk failure",
-                detail="SMART predicts a drive may fail soon. Back up immediately.",
+                title=t("disk.smart.predicted_title"),
+                detail=t("disk.smart.predicted_detail"),
                 severity=Severity.CRITICAL,
-                fix="Back up important files now and replace the drive.",
+                fix=t("disk.smart.predicted_fix"),
             )
         ]
     return [
         Finding(
-            title="SMART did not report a predicted failure",
-            detail="Windows SMART failure prediction is clear. This is not a full disk health guarantee.",
+            title=t("disk.smart.clear_title"),
+            detail=t("disk.smart.clear_detail"),
             severity=Severity.OK,
         )
     ]
@@ -212,10 +215,10 @@ def _smart_findings_linux() -> list[Finding]:
     if code != 0:
         return [
             Finding(
-                title="SMART check skipped (smartctl not installed)",
-                detail="Install smartmontools to enable disk health checks.",
+                title=t("disk.smart.missing_title"),
+                detail=t("disk.smart.missing_detail"),
                 severity=Severity.INFO,
-                fix="Run `sudo apt install smartmontools` on Debian/Ubuntu/Mint, then rerun Preflight.",
+                fix=t("disk.smart.missing_fix"),
             )
         ]
 
@@ -223,8 +226,8 @@ def _smart_findings_linux() -> list[Finding]:
     if scan_code != 0 or not scan_out:
         return [
             Finding(
-                title="SMART devices could not be scanned",
-                detail="smartctl --scan did not return any devices.",
+                title=t("disk.smart.scan_failed_title"),
+                detail=t("disk.smart.scan_failed_detail"),
                 severity=Severity.INFO,
             )
         ]
@@ -239,31 +242,35 @@ def _smart_findings_linux() -> list[Finding]:
         if "passed" in text:
             findings.append(
                 Finding(
-                    title=f"SMART passed for {device}",
-                    detail="smartctl reports overall health PASSED.",
+                    title=t("disk.smart.passed_title", device=device),
+                    detail=t("disk.smart.passed_detail"),
                     severity=Severity.OK,
                 )
             )
         elif h_code == 0:
             findings.append(
                 Finding(
-                    title=f"SMART status unclear for {device}",
-                    detail="smartctl ran but did not report a clear PASSED status.",
+                    title=t("disk.smart.unclear_title", device=device),
+                    detail=t("disk.smart.unclear_detail"),
                     severity=Severity.WARNING,
-                    fix=f"Run `sudo smartctl -a {device}` for the full report.",
+                    fix=t("disk.smart.unclear_fix", device=device),
                 )
             )
         else:
             findings.append(
                 Finding(
-                    title=f"SMART could not be read for {device}",
-                    detail="You may need to run Preflight with sudo to read SMART data.",
+                    title=t("disk.smart.read_failed_title", device=device),
+                    detail=t("disk.smart.read_failed_detail"),
                     severity=Severity.INFO,
-                    fix=f"Try `sudo preflight check` or `sudo smartctl -H {device}`.",
+                    fix=t("disk.smart.read_failed_fix", device=device),
                 )
             )
     return findings or [
-        Finding(title="No SMART devices found", detail="smartctl did not report any disks.", severity=Severity.INFO)
+        Finding(
+            title=t("disk.smart.none_title"),
+            detail=t("disk.smart.none_detail"),
+            severity=Severity.INFO,
+        )
     ]
 
 
@@ -280,8 +287,8 @@ def run() -> list[Finding]:
         disks = []
         findings.append(
             Finding(
-                title="Disk checks are limited on this platform",
-                detail="Only basic free-space reporting is currently implemented.",
+                title=t("disk.platform_title"),
+                detail=t("disk.platform_detail"),
                 severity=Severity.INFO,
             )
         )
@@ -291,8 +298,8 @@ def run() -> list[Finding]:
     else:
         findings.append(
             Finding(
-                title="No disks were detected",
-                detail="Preflight could not enumerate mounted disks on this system.",
+                title=t("disk.no_disks_title"),
+                detail=t("disk.no_disks_detail"),
                 severity=Severity.INFO,
             )
         )

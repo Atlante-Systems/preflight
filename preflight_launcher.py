@@ -1,11 +1,13 @@
 """Entry point for the frozen Windows and Linux builds.
 
 Running the packaged executable with no arguments is the "double-click"
-experience: run every check, write a report next to the executable, open it,
-and pause so the console window does not vanish.
+experience: open the Tkinter desktop interface. Passing arguments forwards them
+to the normal CLI, so the same binary behaves like ``preflight check --only
+os_support`` when used from a terminal.
 
-Passing arguments forwards them to the normal CLI, so the same binary behaves
-like `preflight check --only os_support` when used from a terminal.
+If Tk is unavailable, the no-argument path falls back to the old behaviour: run
+every check, write a Markdown report next to the executable, and print where it
+is. That keeps minimal Linux builds usable.
 """
 
 from __future__ import annotations
@@ -41,11 +43,16 @@ def _open_report(path: Path) -> None:
         pass
 
 
-def run() -> int:
-    arguments = sys.argv[1:]
-    if arguments:
-        return main(arguments)
+def _run_gui() -> int | None:
+    """Open the GUI, or return ``None`` when Tk is not available."""
+    try:
+        from preflight.gui import run_gui
+    except ImportError:
+        return None
+    return run_gui()
 
+
+def _run_report_fallback() -> int:
     report = _default_report_path()
     code = main(["check", "-o", str(report)])
     print(f"\nReport saved to: {report}")
@@ -59,6 +66,17 @@ def run() -> int:
         except (EOFError, KeyboardInterrupt):
             pass
     return code
+
+
+def run() -> int:
+    arguments = sys.argv[1:]
+    if arguments:
+        return main(arguments)
+
+    gui_code = _run_gui()
+    if gui_code is not None:
+        return gui_code
+    return _run_report_fallback()
 
 
 if __name__ == "__main__":

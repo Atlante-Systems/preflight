@@ -17,6 +17,21 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(path.name, "preflight-report.md")
         self.assertEqual(path.parent, Path.cwd())
 
+    def test_no_arguments_opens_the_gui(self):
+        with patch.object(preflight_launcher, "_run_gui", return_value=5) as gui:
+            with patch.object(preflight_launcher.sys, "argv", ["preflight"]):
+                self.assertEqual(preflight_launcher.run(), 5)
+        gui.assert_called_once_with()
+
+    def test_no_arguments_falls_back_when_tk_is_missing(self):
+        with patch.object(preflight_launcher, "_run_gui", return_value=None):
+            with patch.object(
+                preflight_launcher, "_run_report_fallback", return_value=3
+            ) as fallback:
+                with patch.object(preflight_launcher.sys, "argv", ["preflight"]):
+                    self.assertEqual(preflight_launcher.run(), 3)
+        fallback.assert_called_once_with()
+
 
 if __name__ == "__main__":
     unittest.main()

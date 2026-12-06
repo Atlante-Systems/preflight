@@ -8,6 +8,7 @@ from __future__ import annotations
 import ipaddress
 import re
 
+from ..i18n import t
 from ..models import Finding, Severity
 from ..platform_utils import IS_LINUX, IS_MACOS, IS_WINDOWS, powershell, run_command
 
@@ -86,33 +87,20 @@ def run() -> list[Finding]:
     if gateway:
         return [
             Finding(
-                title=f"Check your router at {gateway}",
-                detail=(
-                    "Preflight found the default gateway but did not connect to it, log in, "
-                    "or try any password. Open the router's admin page yourself and confirm "
-                    "the admin password is not the factory default."
-                ),
+                title=t("router.gateway_title", gateway=gateway),
+                detail=t("router.gateway_detail"),
                 severity=Severity.INFO,
-                fix=(
-                    "Change the router admin password and the Wi-Fi password if you have never "
-                    "changed them. Use a long, unique passphrase."
-                ),
+                fix=t("router.gateway_fix"),
                 fix_url=GUIDE,
             )
         ]
 
     return [
         Finding(
-            title="Default gateway could not be determined",
-            detail=(
-                "Preflight could not read the default route on this system, so it did not "
-                "judge the router."
-            ),
+            title=t("router.unknown_title"),
+            detail=t("router.unknown_detail"),
             severity=Severity.INFO,
-            fix=(
-                "Open your router's admin page manually and check that the factory password "
-                "has been changed."
-            ),
+            fix=t("router.unknown_fix"),
             fix_url=GUIDE,
         )
     ]

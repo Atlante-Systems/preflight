@@ -8,6 +8,7 @@ Thanks for helping. The project is deliberately built so that **one check = one 
 2. Give it three module-level names:
 
    ```python
+   from ..i18n import t
    from ..models import Finding, Severity
 
    TITLE = "Your check name"
@@ -16,19 +17,48 @@ Thanks for helping. The project is deliberately built so that **one check = one 
    def run() -> list[Finding]:
        return [
            Finding(
-               title="Something worth reporting",
-               detail="What it means, in plain English.",
+               title=t("your_check.finding_title"),
+               detail=t("your_check.finding_detail"),
                severity=Severity.WARNING,
-               fix="What the user can safely do about it.",
+               fix=t("your_check.fix"),
                fix_url="https://example.com/longer-guide",
            )
        ]
    ```
 
-3. Register it in `preflight/registry.py` by importing the module and adding one `Check(...)` entry.
-4. Add a test under `tests/`.
-5. Update the checks table in `README.md`.
-6. Add a plain-English guide in `docs/guides/` if the finding needs more than a one-line fix.
+3. Add every user-facing string to both catalogs in `preflight/i18n.py`. Use a
+   `check.<id>.title` and `check.<id>.description` key for the check itself.
+4. Register it in `preflight/registry.py` by importing the module and adding one
+   `Check(...)` entry with those translation keys.
+5. Add a test under `tests/`.
+6. Update the checks table in `README.md` and `docs/checks.md`.
+7. Add a plain-English guide in `docs/guides/` if the finding needs more than a
+   one-line fix.
+
+A complete walkthrough lives in [docs/adding-a-check.md](docs/adding-a-check.md).
+
+## Localising a check
+
+English is the source language. `preflight/i18n.py` holds both catalogs, and
+`t("key", name=value)` fills placeholders such as `{count}`. Rules:
+
+- Add the key to **both** `en` and `es`. `tests/test_i18n.py` checks that the key
+  sets and placeholders match.
+- Keep product names, command names, and URLs unchanged.
+- Use neutral Spanish. Prefer "equipo" for a computer and "comprobación" for a
+  check.
+- Never build a sentence by concatenating translated fragments. Put the whole
+  sentence in one catalog entry with placeholders.
+- If a plugin uses a plain English string instead of a key, the translator
+  returns it unchanged. That is supported but it will not be translated.
+
+## Publishing a check as a plugin
+
+Third-party checks are discovered through the `preflight.checks` Python
+entry-point group, so they can live in their own repository. See
+[docs/adding-a-check.md](docs/adding-a-check.md#publishing-a-check-as-a-plugin)
+for the supported return shapes. A broken plugin is reported on stderr and
+ignored; it never stops the built-in checks.
 
 ## Rules for checks
 

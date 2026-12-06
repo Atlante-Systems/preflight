@@ -6,6 +6,7 @@ import os
 import shutil
 from pathlib import Path
 
+from ..i18n import t
 from ..models import Finding, Severity
 from ..platform_utils import (
     IS_LINUX,
@@ -82,7 +83,7 @@ def _file_history_configured() -> str | None:
         config_dir = Path(local) / "Microsoft" / "Windows" / "FileHistory" / "Configuration"
         try:
             if config_dir.is_dir() and any(config_dir.glob("*.xml")):
-                return "File History configuration files are present"
+                return t("backup.file_history.files")
         except OSError:
             pass
 
@@ -102,7 +103,7 @@ def _file_history_configured() -> str | None:
                 index += 1
                 lowered = name.lower()
                 if value and ("target" in lowered or "drive" in lowered):
-                    return f"File History setting '{name}' is configured"
+                    return t("backup.file_history.setting", name=name)
     except OSError:
         pass
     return None
@@ -112,8 +113,8 @@ def _windows_finding() -> Finding:
     evidence = _file_history_configured()
     if evidence:
         return _finding(
-            "File History is configured",
-            f"{evidence}. Preflight only confirms the setting exists; it does not read your files.",
+            t("backup.file_history.title"),
+            t("backup.file_history.detail", evidence=evidence),
             Severity.OK,
         )
 
@@ -127,19 +128,17 @@ def _windows_finding() -> Finding:
     if installed:
         sample = ", ".join(installed[:4])
         return _finding(
-            "Backup software is installed",
-            f"Found: {sample}. Preflight cannot confirm that a backup job has run. "
-            "Open the app and check its last backup.",
+            t("backup.app.title"),
+            t("backup.app.detail", sample=sample),
             Severity.INFO,
-            "Run a test backup and confirm that it completes.",
+            t("backup.app.fix"),
         )
 
     return _finding(
-        "No backup configuration was found",
-        "Preflight found no File History configuration and no common backup app. "
-        "A failed disk or ransomware could erase everything.",
+        t("backup.none.title"),
+        t("backup.windows.none_detail"),
         Severity.WARNING,
-        "Turn on File History or install a backup app, then confirm one backup completes.",
+        t("backup.windows.none_fix"),
     )
 
 
@@ -150,29 +149,26 @@ def _linux_finding() -> Finding:
         if Path(path).expanduser().exists()
     )
     if configs:
-        sample = ", ".join(configs[:4])
         return _finding(
-            "Backup configuration found",
-            f"Found: {sample}. Preflight only checks that the configuration exists; "
-            "it does not read backup contents.",
+            t("backup.linux.config_title"),
+            t("backup.linux.config_detail", sample=", ".join(configs[:4])),
             Severity.OK,
         )
 
     tools = sorted(tool for tool in LINUX_BACKUP_TOOLS if shutil.which(tool))
     if tools:
         return _finding(
-            "Backup software is installed",
-            f"Found: {', '.join(tools)}. Preflight cannot confirm that a backup job has run.",
+            t("backup.app.title"),
+            t("backup.app.detail", sample=", ".join(tools)),
             Severity.INFO,
-            "Open the backup tool and confirm that the latest backup completed.",
+            t("backup.app.fix"),
         )
 
     return _finding(
-        "No backup configuration was found",
-        "Preflight found no Timeshift, deja-dup, Back In Time, restic, borg, or duplicity "
-        "configuration. A failed disk could erase everything.",
+        t("backup.none.title"),
+        t("backup.linux.none_detail"),
         Severity.WARNING,
-        "Set up Timeshift or a backup tool, then confirm one backup completes.",
+        t("backup.linux.none_fix"),
     )
 
 
@@ -183,33 +179,33 @@ def _macos_finding() -> Finding:
 
     if code == 0 and "no destinations configured" in lowered:
         return _finding(
-            "No Time Machine destination is configured",
-            "Time Machine is the built-in backup tool on macOS, and it has no destination.",
+            t("backup.macos.no_destination_title"),
+            t("backup.macos.no_destination_detail"),
             Severity.WARNING,
-            "Open System Settings > General > Time Machine and choose a backup disk.",
+            t("backup.macos.no_destination_fix"),
         )
 
     if code == 0 and any(marker in text for marker in ("Name", "Kind", "URL")):
         return _finding(
-            "Time Machine has a backup destination",
-            "A Time Machine destination is configured. Preflight does not read backup contents.",
+            t("backup.macos.destination_title"),
+            t("backup.macos.destination_detail"),
             Severity.OK,
         )
 
     apps = [name for name in MACOS_BACKUP_APPS if Path("/Applications", f"{name}.app").exists()]
     if apps:
         return _finding(
-            "Backup software is installed",
-            f"Found: {', '.join(apps)}. Preflight cannot confirm that a backup job has run.",
+            t("backup.app.title"),
+            t("backup.app.detail", sample=", ".join(apps)),
             Severity.INFO,
-            "Open the backup app and confirm that the latest backup completed.",
+            t("backup.macos.app_fix"),
         )
 
     return _finding(
-        "Backup status could not be determined",
-        "Preflight could not read Time Machine destinations and found no common backup app.",
+        t("backup.macos.unknown_title"),
+        t("backup.macos.unknown_detail"),
         Severity.INFO,
-        "Open System Settings > General > Time Machine and check the backup status.",
+        t("backup.macos.unknown_fix"),
     )
 
 
@@ -222,8 +218,8 @@ def run() -> list[Finding]:
         return [_macos_finding()]
     return [
         _finding(
-            "Backup check is not implemented for this platform",
-            "Preflight does not know where this OS stores backup settings.",
+            t("backup.other_title"),
+            t("backup.other_detail"),
             Severity.INFO,
         )
     ]

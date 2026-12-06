@@ -19,11 +19,11 @@ a = Analysis(
     pathex=[os.getcwd()],
     binaries=[],
     datas=[("assets/icon.png", "assets")],
-    hiddenimports=[],
+    hiddenimports=["tkinter", "tkinter.ttk", "tkinter.filedialog"],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=["tkinter"],
+    excludes=[],
     noarchive=False,
 )
 

@@ -1,16 +1,16 @@
 @echo off
-REM Double-click launcher for Windows. Runs Preflight and opens the report.
+REM Double-click launcher for Windows. Opens the Preflight desktop interface.
 cd /d "%~dp0"
 
 where py >nul 2>nul
 if %errorlevel% EQU 0 (
-    py -3 -m preflight check -o "%~dp0report.md"
+    py -3 -m preflight gui
     goto :done
 )
 
 where python >nul 2>nul
 if %errorlevel% EQU 0 (
-    python -m preflight check -o "%~dp0report.md"
+    python -m preflight gui
     goto :done
 )
 
@@ -22,10 +22,3 @@ pause
 exit /b 1
 
 :done
-echo.
-echo Report saved to: %~dp0report.md
-echo Opening it in Notepad...
-start "" notepad "%~dp0report.md"
-echo.
-echo You can close this window when you are done.
-pause

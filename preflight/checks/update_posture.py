@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ..i18n import t
 from ..models import Finding, Severity
 from ..platform_utils import IS_LINUX, IS_MACOS, IS_WINDOWS, powershell, run_command
 
@@ -20,32 +21,32 @@ def _windows_finding() -> Finding:
     text = out.strip()
     if code != 0 or not text or text == "ERROR":
         return Finding(
-            title="Windows Update status could not be checked",
-            detail=(err or "The Windows Update COM interface did not respond.").strip(),
+            title=t("update.windows.unreadable_title"),
+            detail=(err or t("update.windows.unreadable_detail")).strip(),
             severity=Severity.INFO,
-            fix="Open Settings > Windows Update to see if anything is pending.",
+            fix=t("update.windows.unreadable_fix"),
         )
     try:
         count = int(text.splitlines()[0])
     except ValueError:
         return Finding(
-            title="Windows Update status could not be parsed",
-            detail=f"Unexpected response: {text[:120]}",
+            title=t("update.windows.parse_title"),
+            detail=t("update.windows.parse_detail", text=text[:120]),
             severity=Severity.INFO,
-            fix="Open Settings > Windows Update to check manually.",
+            fix=t("update.windows.parse_fix"),
         )
 
     if count == 0:
         return Finding(
-            title="No pending Windows updates",
-            detail="Windows Update reports nothing assigned and uninstalled right now.",
+            title=t("update.windows.none_title"),
+            detail=t("update.windows.none_detail"),
             severity=Severity.OK,
         )
     return Finding(
-        title=f"{count} Windows updates are pending",
-        detail="These are approved updates that are not installed yet. Some may be security fixes.",
+        title=t("update.windows.pending_title", count=count),
+        detail=t("update.windows.pending_detail"),
         severity=Severity.WARNING if count < 10 else Severity.CRITICAL,
-        fix="Open Settings > Windows Update and install the pending updates when convenient.",
+        fix=t("update.windows.pending_fix"),
     )
 
 
@@ -56,24 +57,24 @@ def _linux_finding() -> Finding:
         count = len(lines)
         if count == 0:
             return Finding(
-                title="No pending apt upgrades",
-                detail="apt reports all packages are at their newest available versions.",
+                title=t("update.linux.none_title"),
+                detail=t("update.linux.none_detail"),
                 severity=Severity.OK,
             )
         sample = ", ".join(line.split("/")[0] for line in lines[:8])
         return Finding(
-            title=f"{count} package upgrades are available",
-            detail=f"Examples: {sample}. Security updates are usually included.",
+            title=t("update.linux.pending_title", count=count),
+            detail=t("update.linux.pending_detail", sample=sample),
             severity=Severity.WARNING,
-            fix="Run `sudo apt update && sudo apt upgrade` when you are ready.",
+            fix=t("update.linux.pending_fix"),
         )
 
     # Non-apt distributions: report honestly instead of guessing.
     return Finding(
-        title="Update status could not be checked with apt",
-        detail="Preflight currently uses apt on Linux and could not run it here.",
+        title=t("update.linux.unknown_title"),
+        detail=t("update.linux.unknown_detail"),
         severity=Severity.INFO,
-        fix="Use your distribution's package manager to check for updates.",
+        fix=t("update.linux.unknown_fix"),
     )
 
 
@@ -81,23 +82,23 @@ def _macos_finding() -> Finding:
     code, out, _ = run_command(["softwareupdate", "-l"], timeout=45)
     if code != 0:
         return Finding(
-            title="macOS update check failed",
-            detail="softwareupdate -l did not complete successfully.",
+            title=t("update.macos.failed_title"),
+            detail=t("update.macos.failed_detail"),
             severity=Severity.INFO,
-            fix="Open System Settings > General > Software Update.",
+            fix=t("update.macos.failed_fix"),
         )
     count = out.count("Label:")
     if count == 0:
         return Finding(
-            title="No macOS updates found",
-            detail="softwareupdate reports no available updates.",
+            title=t("update.macos.none_title"),
+            detail=t("update.macos.none_detail"),
             severity=Severity.OK,
         )
     return Finding(
-        title=f"{count} macOS updates are available",
-        detail="softwareupdate found updates that have not been installed.",
+        title=t("update.macos.pending_title", count=count),
+        detail=t("update.macos.pending_detail"),
         severity=Severity.WARNING,
-        fix="Open System Settings > General > Software Update.",
+        fix=t("update.macos.failed_fix"),
     )
 
 
@@ -110,8 +111,8 @@ def run() -> list[Finding]:
         return [_macos_finding()]
     return [
         Finding(
-            title="Update check is not implemented for this platform",
-            detail="Preflight does not have an update-command rule for this OS yet.",
+            title=t("update.other_title"),
+            detail=t("update.other_detail"),
             severity=Severity.INFO,
         )
     ]

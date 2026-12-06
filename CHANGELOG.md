@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here.
 
+## [0.5.0] - 2026-12-05
+
+A desktop app, in your language.
+
+- Added a standard-library Tkinter desktop app for the double-click experience
+- Added English and Spanish localisation for the GUI, CLI help, reports, severity labels, check titles, and every finding
+- Added `--language en|es` to `check`, `baseline`, `diff`, `fleet`, and `list`, plus a `gui` subcommand
+- Made `PREFLIGHT_LANG` set the default language for a session
+- Added plugin discovery through the `preflight.checks` Python entry point group
+- Added a docs site with the check catalogue and an add-a-check walkthrough
+- Added false-positive and unsupported-OS issue templates
+- Added `CONTRIBUTORS.md` and good-first-issue guidance
+- Kept report generation local, read-only, and free of network requests
+
 ## [0.4.0] - 2026-12-05
 
 Reports that travel.

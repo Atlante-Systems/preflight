@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+from ..i18n import t
 from ..models import Finding, Severity
 from ..platform_utils import IS_LINUX, IS_MACOS, IS_WINDOWS, powershell, run_command
 
@@ -70,28 +71,27 @@ def _bitlocker_findings() -> list[Finding]:
         if lowered == "fullyencrypted" and protection.lower() == "on":
             findings.append(
                 _finding(
-                    f"BitLocker is on for {mount}",
-                    f"Volume status is {status} and protection is {protection}.",
+                    t("encryption.bitlocker.on_title", mount=mount),
+                    t("encryption.bitlocker.on_detail", status=status, protection=protection),
                     Severity.OK,
                 )
             )
         elif lowered in {"fullydecrypted", "decryptioninprogress"} or protection.lower() == "off":
             findings.append(
                 _finding(
-                    f"BitLocker is off for {mount}",
-                    f"Volume status is {status} and protection is {protection}. "
-                    "Anyone with physical access can read the disk.",
+                    t("encryption.bitlocker.off_title", mount=mount),
+                    t("encryption.bitlocker.off_detail", status=status, protection=protection),
                     Severity.WARNING,
-                    "Turn on BitLocker or device encryption in Windows settings.",
+                    t("encryption.bitlocker.off_fix"),
                 )
             )
         else:
             findings.append(
                 _finding(
-                    f"BitLocker status for {mount} is {status}",
-                    f"Protection is {protection}. Preflight cannot confirm that the volume is fully protected.",
+                    t("encryption.bitlocker.status_title", mount=mount, status=status),
+                    t("encryption.bitlocker.status_detail", protection=protection),
                     Severity.INFO,
-                    "Open Settings > Privacy & security > Device encryption to check the state.",
+                    t("encryption.bitlocker.status_fix"),
                 )
             )
     return findings
@@ -110,27 +110,27 @@ def _cim_findings() -> list[Finding]:
         if protection == "On" and conversion == "FullyEncrypted":
             findings.append(
                 _finding(
-                    f"BitLocker is on for {mount}",
-                    "Windows reports the volume as fully encrypted and protected.",
+                    t("encryption.bitlocker.on_title", mount=mount),
+                    t("encryption.cim.on_detail"),
                     Severity.OK,
                 )
             )
         elif protection == "Off" or conversion == "FullyDecrypted":
             findings.append(
                 _finding(
-                    f"BitLocker is off for {mount}",
-                    "Windows reports the volume as not protected. Anyone with physical access can read the disk.",
+                    t("encryption.bitlocker.off_title", mount=mount),
+                    t("encryption.cim.off_detail"),
                     Severity.WARNING,
-                    "Turn on BitLocker or device encryption in Windows settings.",
+                    t("encryption.bitlocker.off_fix"),
                 )
             )
         else:
             findings.append(
                 _finding(
-                    f"BitLocker status for {mount} is {conversion}",
-                    f"Protection is {protection}. Preflight cannot confirm that the volume is fully protected.",
+                    t("encryption.cim.status_title", mount=mount, conversion=conversion),
+                    t("encryption.bitlocker.status_detail", protection=protection),
                     Severity.INFO,
-                    "Open Settings > Privacy & security > Device encryption to check the state.",
+                    t("encryption.bitlocker.status_fix"),
                 )
             )
     return findings
@@ -147,11 +147,10 @@ def _windows_findings() -> list[Finding]:
 
     return [
         _finding(
-            "BitLocker status could not be read",
-            "Windows did not return volume encryption status. This usually needs an elevated "
-            "PowerShell window, or BitLocker may not be available on this edition.",
+            t("encryption.unreadable_title"),
+            t("encryption.unreadable_detail"),
             Severity.INFO,
-            "Open Settings > Privacy & security > Device encryption, or run Preflight as administrator.",
+            t("encryption.unreadable_fix"),
         )
     ]
 
@@ -162,37 +161,38 @@ def _linux_finding() -> Finding:
 
     if root_source.startswith("/dev/mapper/"):
         return _finding(
-            "Root filesystem is encrypted",
-            f"The root filesystem uses the encrypted device {root_source}.",
+            t("encryption.linux.encrypted_title"),
+            t("encryption.linux.encrypted_detail", source=root_source),
             Severity.OK,
         )
 
     code, out, _ = run_command(["lsblk", "-o", "NAME,FSTYPE,TYPE,MOUNTPOINT"], timeout=10)
     if code != 0:
         return _finding(
-            "Linux encryption status could not be read",
-            "The lsblk command was not available, so Preflight could not look for LUKS volumes.",
+            t("encryption.linux.unreadable_title"),
+            t("encryption.linux.unreadable_detail"),
             Severity.INFO,
-            "Install util-linux or check encryption manually with `lsblk -f`.",
+            t("encryption.linux.unreadable_fix"),
         )
 
     luks_lines = [line for line in out.splitlines() if "crypto_luks" in line.lower()]
     if luks_lines:
         return _finding(
-            "LUKS volumes were detected",
-            f"Preflight found {len(luks_lines)} LUKS volume(s), but the root filesystem "
-            f"({root_source or 'source unknown'}) does not appear to be on one. "
-            "Confirm that the system disk itself is encrypted.",
+            t("encryption.linux.luks_title"),
+            t(
+                "encryption.linux.luks_detail",
+                count=len(luks_lines),
+                source=root_source or "source unknown",
+            ),
             Severity.INFO,
-            "Run `lsblk -f` and check whether the root device is inside a LUKS mapping.",
+            t("encryption.linux.luks_fix"),
         )
 
     return _finding(
-        "No LUKS encryption was detected",
-        "The root filesystem does not appear to be encrypted and no LUKS volumes were found. "
-        "A stolen laptop exposes all local files.",
+        t("encryption.linux.none_title"),
+        t("encryption.linux.none_detail"),
         Severity.WARNING,
-        "Plan a reinstall with LUKS encryption, or encrypt your important data with a tool you trust.",
+        t("encryption.linux.none_fix"),
     )
 
 
@@ -203,22 +203,22 @@ def _macos_finding() -> Finding:
 
     if "filevault is on" in lowered:
         return _finding(
-            "FileVault is on",
-            "The startup disk is encrypted with FileVault.",
+            t("encryption.macos.on_title"),
+            t("encryption.macos.on_detail"),
             Severity.OK,
         )
     if "filevault is off" in lowered:
         return _finding(
-            "FileVault is off",
-            "The startup disk is not encrypted. Anyone with physical access can read it.",
+            t("encryption.macos.off_title"),
+            t("encryption.macos.off_detail"),
             Severity.WARNING,
-            "Open System Settings > Privacy & Security > FileVault and turn it on.",
+            t("encryption.macos.off_fix"),
         )
     return _finding(
-        "FileVault status could not be read",
-        "The fdesetup command did not report a clear state.",
+        t("encryption.macos.unknown_title"),
+        t("encryption.macos.unknown_detail"),
         Severity.INFO,
-        "Open System Settings > Privacy & Security > FileVault to check manually.",
+        t("encryption.macos.unknown_fix"),
     )
 
 
@@ -231,8 +231,8 @@ def run() -> list[Finding]:
         return [_macos_finding()]
     return [
         _finding(
-            "Encryption check is not implemented for this platform",
-            "Preflight does not know how to read encryption status on this OS.",
+            t("encryption.other_title"),
+            t("encryption.other_detail"),
             Severity.INFO,
         )
     ]

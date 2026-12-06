@@ -6,6 +6,7 @@ import csv
 import io
 import os
 
+from ..i18n import t
 from ..models import Finding, Severity
 from ..platform_utils import IS_LINUX, IS_MACOS, IS_WINDOWS, run_command
 
@@ -29,10 +30,10 @@ def _windows_finding() -> Finding:
     code, out, err = run_command(["whoami", "/groups", "/fo", "csv"], timeout=10)
     if code != 0 or not out:
         return _finding(
-            "Administrator status could not be checked",
-            (err or "whoami did not return group information.").strip(),
+            t("admin.windows.error_title"),
+            (err or t("admin.windows.error_detail")).strip(),
             Severity.INFO,
-            "Open Computer Management > Local Users and Groups and check your account.",
+            t("admin.windows.error_fix"),
         )
 
     rows = list(csv.reader(io.StringIO(out)))
@@ -41,20 +42,19 @@ def _windows_finding() -> Finding:
 
     if is_admin:
         if elevated:
-            extra = " Preflight is currently running elevated."
+            extra = t("admin.windows.elevated")
         else:
-            extra = " UAC limits this session, but the account can still approve admin actions."
+            extra = t("admin.windows.limited")
         return _finding(
-            "Daily account is an administrator",
-            f"This account is in the local Administrators group.{extra} "
-            "Malware that gets approval can take over the whole PC.",
+            t("admin.windows.admin_title"),
+            t("admin.windows.admin_detail", extra=extra),
             Severity.WARNING,
-            "Use a standard account for daily work and a separate admin account for installs.",
+            t("admin.windows.admin_fix"),
         )
 
     return _finding(
-        "Daily account is a standard user",
-        "This account is not in the local Administrators group. That limits what malware can do.",
+        t("admin.standard_title"),
+        t("admin.windows.standard_detail"),
         Severity.OK,
     )
 
@@ -63,36 +63,34 @@ def _posix_finding() -> Finding:
     getuid = getattr(os, "getuid", None)
     if getuid is not None and getuid() == 0:
         return _finding(
-            "Running as root",
-            "The root account can change anything on the system. Use a normal account for daily work.",
+            t("admin.posix.root_title"),
+            t("admin.posix.root_detail"),
             Severity.WARNING,
-            "Create a standard user and use sudo or a separate admin account only when needed.",
+            t("admin.posix.root_fix"),
         )
 
     code, out, err = run_command(["id", "-nG"], timeout=10)
     if code != 0 or not out:
         return _finding(
-            "Administrator status could not be checked",
-            (err or "The id command did not return group information.").strip(),
+            t("admin.windows.error_title"),
+            (err or t("admin.posix.error_detail")).strip(),
             Severity.INFO,
-            "Run `groups` in a terminal and look for sudo, wheel, or admin.",
+            t("admin.posix.error_fix"),
         )
 
     groups = set(out.split())
     admin = sorted(groups & ADMIN_GROUPS)
     if admin:
         return _finding(
-            "Daily account has admin rights",
-            f"This account belongs to: {', '.join(admin)}. "
-            "A mistake or malware can change system files without a separate password.",
+            t("admin.posix.admin_title"),
+            t("admin.posix.admin_detail", groups=", ".join(admin)),
             Severity.WARNING,
-            "Use a standard account for daily work and keep admin rights on a separate account.",
+            t("admin.posix.admin_fix"),
         )
 
     return _finding(
-        "Daily account is a standard user",
-        f"Groups: {', '.join(sorted(groups)) or 'none detected'}. "
-        "This limits what a mistake or malware can change.",
+        t("admin.standard_title"),
+        t("admin.posix.standard_detail", groups=", ".join(sorted(groups)) or t("common.none_detected")),
         Severity.OK,
     )
 
@@ -104,8 +102,8 @@ def run() -> list[Finding]:
         return [_posix_finding()]
     return [
         _finding(
-            "Administrator check is not implemented for this platform",
-            "Preflight does not know how to read group membership on this OS.",
+            t("admin.other_title"),
+            t("admin.other_detail"),
             Severity.INFO,
         )
     ]

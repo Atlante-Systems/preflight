@@ -6,6 +6,7 @@ import platform
 import re
 from datetime import date
 
+from ..i18n import t
 from ..models import Finding, Severity
 from ..platform_utils import IS_LINUX, IS_WINDOWS
 
@@ -57,8 +58,8 @@ def _linux_finding() -> Finding:
     info = _parse_os_release()
     if not info:
         return Finding(
-            title="Could not read Linux version information",
-            detail="Preflight looks for /etc/os-release to identify the distribution.",
+            title=t("os.linux.read_error_title"),
+            detail=t("os.linux.read_error_detail"),
             severity=Severity.INFO,
         )
 
@@ -74,32 +75,32 @@ def _linux_finding() -> Finding:
             eol = releases[version_key]
             if _today() > eol:
                 return Finding(
-                    title=f"{pretty} is no longer supported",
-                    detail=f"Security updates ended on {eol.isoformat()}.",
+                    title=t("os.linux.eol_title", name=pretty),
+                    detail=t("os.linux.eol_detail", date=eol.isoformat()),
                     severity=Severity.CRITICAL,
-                    fix="Back up your files and upgrade to a supported release as soon as you can.",
+                    fix=t("os.linux.eol_fix"),
                     fix_url="https://endoflife.date/linux",
                 )
             days_left = (eol - _today()).days
             if days_left < 180:
                 return Finding(
-                    title=f"{pretty} reaches end of support soon",
-                    detail=f"Security updates end on {eol.isoformat()} ({days_left} days left).",
+                    title=t("os.linux.soon_title", name=pretty),
+                    detail=t("os.linux.soon_detail", date=eol.isoformat(), days=days_left),
                     severity=Severity.WARNING,
-                    fix="Plan an upgrade before the end-of-support date.",
+                    fix=t("os.linux.soon_fix"),
                     fix_url="https://endoflife.date/linux",
                 )
             return Finding(
-                title=f"{pretty} is supported",
-                detail=f"Security updates are scheduled until {eol.isoformat()}.",
+                title=t("os.linux.supported_title", name=pretty),
+                detail=t("os.linux.supported_detail", date=eol.isoformat()),
                 severity=Severity.OK,
             )
 
     return Finding(
-        title=f"{pretty} support status is unknown to Preflight",
-        detail="This distro/version is not in Preflight's small built-in list yet.",
+        title=t("os.linux.unknown_title", name=pretty),
+        detail=t("os.linux.unknown_detail"),
         severity=Severity.INFO,
-        fix="Check the vendor's support page or add this release to preflight/checks/os_support.py.",
+        fix=t("os.linux.unknown_fix"),
         fix_url="https://endoflife.date/",
     )
 
@@ -112,34 +113,28 @@ def _windows_finding() -> Finding:
 
     if build >= 22000:
         return Finding(
-            title="Windows 11 is currently supported",
-            detail=f"Build {build}. Keep Windows Update turned on for security fixes.",
+            title=t("os.windows.11_title"),
+            detail=t("os.windows.11_detail", build=build),
             severity=Severity.OK,
         )
     if build in {17763, 20348}:
         return Finding(
-            title="Windows Server is currently supported",
-            detail=f"Build {build}. Keep Windows Update turned on for security fixes.",
+            title=t("os.windows.server_title"),
+            detail=t("os.windows.server_detail", build=build),
             severity=Severity.OK,
         )
     if 10240 <= build < 22000:
         eol = WINDOWS_EOL["10"]
         return Finding(
-            title="Windows 10 is no longer supported",
-            detail=(
-                f"Windows 10 (build {build}) stopped receiving security updates on "
-                f"{eol.isoformat()}. Unsupported systems are an easy target for malware."
-            ),
+            title=t("os.windows.10_title"),
+            detail=t("os.windows.10_detail", build=build, date=eol.isoformat()),
             severity=Severity.CRITICAL,
-            fix=(
-                "Back up your files. If the PC supports Windows 11, upgrade. If it does not, "
-                "consider Linux Mint XFCE or replacing the machine."
-            ),
+            fix=t("os.windows.10_fix"),
             fix_url="https://endoflife.date/windows",
         )
     return Finding(
-        title="Windows support status is unknown to Preflight",
-        detail=f"Build {build}. Preflight has explicit rules for Windows 10 and 11.",
+        title=t("os.windows.unknown_title"),
+        detail=t("os.windows.unknown_detail", build=build),
         severity=Severity.INFO,
         fix_url="https://endoflife.date/windows",
     )
@@ -154,8 +149,8 @@ def run() -> list[Finding]:
 
     return [
         Finding(
-            title=f"{platform.system()} support check is not implemented yet",
-            detail="This is a good place for a community contribution.",
+            title=t("os.other.title", system=platform.system()),
+            detail=t("os.other.detail"),
             severity=Severity.INFO,
         )
     ]

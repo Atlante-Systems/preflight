@@ -35,20 +35,20 @@ Grab the latest build from **[Releases](https://github.com/Atlante-Systems/prefl
 
 | File | What it is |
 |---|---|
-| `Preflight-0.4.0-setup.exe` | Installer. Adds Start Menu and optional desktop shortcuts. Per-user install, no admin required. Built with NSIS. |
-| `preflight.exe` | Portable single file. Double-click it and the report opens. |
+| `Preflight-0.5.0-setup.exe` | Installer. Adds Start Menu and optional desktop shortcuts. Per-user install, no admin required. Built with NSIS. |
+| `preflight.exe` | Portable single file. Double-click it to open the desktop app. |
 
-Double-clicking either one runs every check, writes `preflight-report.md` next to the executable, and opens the report in Notepad. The report stays on your machine.
+Double-clicking either one opens the desktop app, where you can pick a language, run the checks, read the findings, and save an HTML or JSON report. The report stays on your machine.
 
 ### Linux
 
 | File | What it is |
 |---|---|
-| `Preflight-v0.4.0-x86_64.AppImage` | Portable AppImage. |
+| `Preflight-v0.5.0-x86_64.AppImage` | Portable AppImage. |
 
 ```bash
-chmod +x Preflight-v0.4.0-x86_64.AppImage
-./Preflight-v0.4.0-x86_64.AppImage
+chmod +x Preflight-v0.5.0-x86_64.AppImage
+./Preflight-v0.5.0-x86_64.AppImage
 ```
 
 On Ubuntu 24.04 and newer you may need `sudo apt install libfuse2t64`, or run it with `--appimage-extract-and-run`.
@@ -110,6 +110,23 @@ preflight check --skip router_defaults
 ```
 
 A clean report is not a guarantee. Keep backups, install security updates, and use a supported operating system.
+
+## Desktop app and languages
+
+The default double-click experience is a Tkinter desktop app, not a local web page or a server. It shows the overall state, the checks, and each finding. Save the current results as HTML or JSON when you are done.
+
+- The language selector switches between **English** and **Spanish** immediately.
+- Every finding, detail, fix, check title, and report label is translated.
+- The app is still read-only and offline. It runs the same checks as the CLI.
+
+Language selection also works from the terminal. `--language en` and `--language es` are accepted by `check`, `baseline`, `diff`, `fleet`, `list`, and `gui`. Without a flag, Preflight follows the system language and falls back to English. `PREFLIGHT_LANG=es` sets the default for a session.
+
+```bash
+preflight gui
+preflight check --language es --format html -o informe.html
+```
+
+The translation catalogs are built into the executable. Preflight does not download language files.
 
 ## Use it from a terminal
 
@@ -201,7 +218,7 @@ winget install NSIS.NSIS
 makensis installer\preflight.nsi
 ```
 
-Output: `dist/Preflight-0.4.0-setup.exe`.
+Output: `dist/Preflight-0.5.0-setup.exe`.
 
 **Linux AppImage:** the release workflow builds one automatically. To do it locally, assemble `AppDir` as shown in `.github/workflows/release.yml`, then run `appimagetool AppDir Preflight-x86_64.AppImage`.
 
@@ -246,14 +263,14 @@ Output: `dist/Preflight-0.4.0-setup.exe`.
 - [x] **v0.2**: standalone `.exe` and AppImage, installer, icon, offline-first docs
 - [x] **v0.3**: broader checks, NSIS installer, fix guides for every new finding
 - [x] **v0.4**: HTML, JSON, and CSV reports, baseline diff, fleet summaries, redaction
-- [ ] **v0.5**: community contributions, plugin checks, docs site
+- [x] **v0.5**: desktop app, English and Spanish, plugin checks, docs site, contributor templates
 - [ ] **v1.0**: stable schema, signed builds, macOS parity
 
-See [ROADMAP.md](ROADMAP.md) for the full plan and exit criteria for each milestone.
+See [ROADMAP.md](ROADMAP.md) for the full plan and exit criteria for each milestone. The documentation site source lives in [docs/](docs/), including the [check catalogue](docs/checks.md) and the [add-a-check walkthrough](docs/adding-a-check.md).
 
 ## Contributing
 
-The project is designed to grow one check at a time. See [CONTRIBUTING.md](CONTRIBUTING.md). A new check is a single file with a `run()` function. Good first issues are labelled and ready to pick up.
+The project is designed to grow one check at a time. See [CONTRIBUTING.md](CONTRIBUTING.md). A new check is a single file with a `run()` function. Checks can also ship as separate packages through the `preflight.checks` entry point. Good first issues are labelled and ready to pick up, and [CONTRIBUTORS.md](CONTRIBUTORS.md) credits everyone who contributes.
 
 ## License
 

@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..i18n import t
 from ..models import Finding, Severity
 
 TITLE = "Browser extensions"
@@ -340,11 +341,10 @@ def run() -> list[Finding]:
     if profiles == 0:
         return [
             _finding(
-                "No supported browser profiles were found",
-                "Preflight looked for Chrome, Edge, Brave, Chromium, Vivaldi, Opera, and "
-                "Firefox profiles. It did not judge any extensions.",
+                t("browser.no_profiles_title"),
+                t("browser.no_profiles_detail"),
                 Severity.INFO,
-                "If you use a browser Preflight does not know, review its extensions manually.",
+                t("browser.no_profiles_fix"),
             )
         ]
 
@@ -355,28 +355,28 @@ def run() -> list[Finding]:
         permissions = ", ".join(extension.broad)
         findings.append(
             _finding(
-                f"{extension.name} has broad browser permissions",
-                f"{extension.browser} extension with: {permissions}.",
+                t("browser.broad_title", name=extension.name),
+                t("browser.broad_detail", browser=extension.browser, permissions=permissions),
                 Severity.WARNING,
-                "Open the browser's extension page and remove it if you do not use or trust it.",
+                t("browser.broad_fix"),
             )
         )
 
     if len(flagged) > 10:
         findings.append(
             _finding(
-                f"{len(flagged) - 10} more extensions have broad permissions",
-                "Only the first ten are listed above.",
+                t("browser.more_title", count=len(flagged) - 10),
+                t("browser.more_detail"),
                 Severity.WARNING,
-                "Review all extensions in your browser's extension page.",
+                t("browser.more_fix"),
             )
         )
 
     if not flagged:
         findings.append(
             _finding(
-                f"{len(extensions)} browser extensions installed",
-                "None of the extensions Preflight could read has broad site or data access.",
+                t("browser.none_title", count=len(extensions)),
+                t("browser.none_detail"),
                 Severity.OK,
             )
         )
@@ -384,22 +384,21 @@ def run() -> list[Finding]:
     if skipped:
         findings.append(
             _finding(
-                f"{skipped} extension(s) could not be read",
-                "Preflight could not read these manifests, so it did not judge them. "
-                "Unknown does not mean unsafe.",
+                t("browser.skipped_title", count=skipped),
+                t("browser.skipped_detail"),
                 Severity.INFO,
-                "Review them manually in the browser's extension page.",
+                t("browser.skipped_fix"),
             )
         )
 
     names = sorted({extension.name for extension in extensions})
     if names:
         sample = ", ".join(names[:15])
-        suffix = "" if len(names) <= 15 else f", and {len(names) - 15} more"
+        suffix = t("common.and_more", count=len(names) - 15) if len(names) > 15 else ""
         findings.append(
             _finding(
-                f"{len(extensions)} extension(s) scanned",
-                f"Installed: {sample}{suffix}.",
+                t("browser.scanned_title", count=len(extensions)),
+                t("browser.scanned_detail", sample=sample, suffix=suffix),
                 Severity.INFO,
             )
         )

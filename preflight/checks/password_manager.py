@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+from ..i18n import t
 from ..models import Finding, Severity
 from ..platform_utils import (
     IS_LINUX,
@@ -95,17 +96,15 @@ def _windows_finding() -> Finding:
     matches = sorted({name for name in installed_windows_apps() if _matches_windows(name)})
     if matches:
         return _finding(
-            "A password manager is installed",
-            f"Found: {', '.join(matches[:4])}. Preflight only checks that it exists; "
-            "it does not read or evaluate your vault.",
+            t("password.installed_title"),
+            t("password.installed_detail", sample=", ".join(matches[:4])),
             Severity.OK,
         )
     return _finding(
-        "No password manager was detected",
-        "Preflight did not find a dedicated password manager. Reusing passwords is one of "
-        "the easiest ways for one breach to spread to every account.",
+        t("password.missing_title"),
+        t("password.missing_detail"),
         Severity.INFO,
-        "Install a password manager and use a unique password for every site.",
+        t("password.missing_fix"),
     )
 
 
@@ -119,17 +118,15 @@ def _posix_finding() -> Finding:
     found = binaries + configs
     if found:
         return _finding(
-            "A password manager is installed",
-            f"Found: {', '.join(found[:4])}. Preflight only checks that it exists; "
-            "it does not read or evaluate your vault.",
+            t("password.installed_title"),
+            t("password.installed_detail", sample=", ".join(found[:4])),
             Severity.OK,
         )
     return _finding(
-        "No password manager was detected",
-        "Preflight did not find a dedicated password manager. Reusing passwords is one of "
-        "the easiest ways for one breach to spread to every account.",
+        t("password.missing_title"),
+        t("password.missing_detail"),
         Severity.INFO,
-        "Install a password manager and use a unique password for every site.",
+        t("password.missing_fix"),
     )
 
 
@@ -139,17 +136,15 @@ def _macos_finding() -> Finding:
     found = apps + binaries
     if found:
         return _finding(
-            "A password manager is installed",
-            f"Found: {', '.join(found[:4])}. Preflight only checks that it exists; "
-            "it does not read or evaluate your vault.",
+            t("password.installed_title"),
+            t("password.installed_detail", sample=", ".join(found[:4])),
             Severity.OK,
         )
     return _finding(
-        "No password manager was detected",
-        "Preflight did not find a dedicated password manager. Reusing passwords is one of "
-        "the easiest ways for one breach to spread to every account.",
+        t("password.missing_title"),
+        t("password.missing_detail"),
         Severity.INFO,
-        "Install a password manager and use a unique password for every site.",
+        t("password.missing_fix"),
     )
 
 
@@ -162,8 +157,8 @@ def run() -> list[Finding]:
         return [_macos_finding()]
     return [
         _finding(
-            "Password manager check is not implemented for this platform",
-            "Preflight does not know how to look for password managers on this OS.",
+            t("password.other_title"),
+            t("password.other_detail"),
             Severity.INFO,
         )
     ]

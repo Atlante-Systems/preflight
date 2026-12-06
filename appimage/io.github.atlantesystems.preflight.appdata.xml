@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<component type="console-application">
+<component type="desktop-application">
   <id>io.github.atlantesystems.preflight</id>
   <name>Preflight</name>
   <summary>Read-only, offline PC health check with a shareable report</summary>
@@ -42,6 +42,11 @@
   </developer>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.0" date="2026-12-05">
+      <description>
+        <p>Adds a Tkinter desktop app, English and Spanish localisation, plugin checks, and contributor documentation.</p>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-12-05">
       <description>
         <p>Adds HTML, JSON, and CSV reports, baseline diff, fleet summaries, and redaction.</p>

@@ -104,17 +104,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      # The hosted tool-cache Python does not always ship Tk. Use the system
+      # Python, whose tkinter package is available as a normal apt dependency.
+      - name: Install system Python with Tk
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk python3-venv
 
       - name: Install build dependencies
         run: |
+          python3 -m venv .venv
+          . .venv/bin/activate
           python -m pip install --upgrade pip
           python -m pip install -r requirements-build.txt
 
       - name: Build binary
-        run: python -m PyInstaller --noconfirm --clean preflight.spec
+        run: |
+          . .venv/bin/activate
+          python -c "import tkinter; print('Tk', tkinter.TkVersion)"
+          python -m PyInstaller --noconfirm --clean preflight.spec
 
       - name: Assemble AppDir
         run: |

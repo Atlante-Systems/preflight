@@ -16,6 +16,7 @@ from typing import Any
 
 from . import __version__
 from .constants import MAINTAINER, REPO_URL, SCHEMA_VERSION
+from .i18n import t
 from .models import SEVERITY_ORDER, CheckResult, Finding, Severity
 from .platform_utils import hostname, platform_label
 
@@ -52,7 +53,9 @@ def overall_severity(results: Iterable[CheckResult]) -> Severity:
 
 def overall_text(severity: Severity) -> str:
     """A short human summary of the overall severity."""
-    return "NEEDS ATTENTION" if severity in (Severity.WARNING, Severity.CRITICAL) else "LOOKS GOOD"
+    if severity in (Severity.WARNING, Severity.CRITICAL):
+        return t("overall.needs_attention")
+    return t("overall.looks_good")
 
 
 def severity_counts(findings: Iterable[Finding]) -> dict[str, int]:
@@ -78,7 +81,7 @@ class Redactor:
     def _label(self, kind: str, value: str) -> str:
         key = (kind, value)
         if key not in self._labels:
-            self._labels[key] = f"[{kind} {self._next_label[kind]}]"
+            self._labels[key] = f"[{t(f'redact.{kind}')} {self._next_label[kind]}]"
             self._next_label[kind] += 1
         return self._labels[key]
 
@@ -88,10 +91,10 @@ class Redactor:
         if not self.enabled:
             return text
         if self._host_pattern is not None:
-            text = self._host_pattern.sub(REDACTED_HOST, text)
+            text = self._host_pattern.sub(t("redact.host"), text)
         text = _WINDOWS_DRIVE.sub(lambda match: self._label("drive", match.group(0).upper()), text)
         text = _UNIX_MOUNT.sub(lambda match: self._label("mount", match.group(0)), text)
-        return _ROOT_MOUNT.sub("[root]", text)
+        return _ROOT_MOUNT.sub(t("redact.root"), text)
 
 
 def _finding_dict(finding: Finding, redactor: Redactor) -> dict[str, Any]:

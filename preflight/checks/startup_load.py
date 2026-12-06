@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from ..i18n import t
 from ..models import Finding, Severity
 from ..platform_utils import IS_LINUX, IS_MACOS, IS_WINDOWS, run_command
 
@@ -84,8 +85,8 @@ def run() -> list[Finding]:
     else:
         return [
             Finding(
-                title="Startup check is not implemented for this platform",
-                detail="Preflight does not know where this OS stores auto-start entries.",
+                title=t("startup.other_title"),
+                detail=t("startup.other_detail"),
                 severity=Severity.INFO,
             )
         ]
@@ -93,7 +94,7 @@ def run() -> list[Finding]:
     if error and not names:
         return [
             Finding(
-                title="Startup entries could not be read",
+                title=t("startup.error_title"),
                 detail=error,
                 severity=Severity.INFO,
             )
@@ -102,27 +103,24 @@ def run() -> list[Finding]:
     # De-duplicate while preserving order.
     unique = list(dict.fromkeys(names))
     count = len(unique)
-    sample = ", ".join(unique[:10]) if unique else "none detected"
-    suffix = "" if count <= 10 else f", and {count - 10} more"
+    sample = ", ".join(unique[:10]) if unique else t("common.none_detected")
+    suffix = t("common.and_more", count=count - 10) if count > 10 else ""
 
     if count > HIGH_COUNT:
         return [
             Finding(
-                title=f"{count} apps and services start automatically",
-                detail=f"Examples: {sample}{suffix}. This can make boot slow and use memory all day.",
+                title=t("startup.count_title", count=count),
+                detail=t("startup.high_detail", sample=sample, suffix=suffix),
                 severity=Severity.WARNING,
-                fix=(
-                    "In Windows, open Settings > Apps > Startup and disable what you do not need. "
-                    "On Linux, disable unused user services with `systemctl --user disable NAME`."
-                ),
+                fix=t("startup.high_fix"),
                 fix_url="https://learn.microsoft.com/windows/apps/design/settings/app-startup-settings",
             )
         ]
 
     return [
         Finding(
-            title=f"{count} apps and services start automatically",
-            detail=f"Examples: {sample}{suffix}. This is a reasonable number.",
+            title=t("startup.count_title", count=count),
+            detail=t("startup.normal_detail", sample=sample, suffix=suffix),
             severity=Severity.OK,
         )
     ]
