@@ -6,8 +6,9 @@ import json
 from typing import Any
 
 from .constants import SCHEMA_VERSION
+from .formatting import clean_cell
 from .i18n import severity_label, t
-from .models import SEVERITY_ORDER, Severity
+from .models import severity_rank
 from .snapshot import generated_at_iso, redact_snapshot
 
 KIND_ORDER = {
@@ -22,13 +23,6 @@ CHANGE_KEYS = ("new", "resolved", "improved", "worsened", "changed")
 
 def _kind_label(kind: str) -> str:
     return t(f"diff.kind.{kind}")
-
-
-def _severity_rank(value: object) -> int:
-    try:
-        return SEVERITY_ORDER[Severity(str(value))]
-    except (KeyError, ValueError):
-        return -1
 
 
 def _metadata(snapshot: dict[str, Any]) -> dict[str, Any]:
@@ -55,22 +49,42 @@ def _check_ids(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
     return ids
 
 
-def _finding_key(finding: dict[str, Any]) -> str:
+def _finding_key(finding: dict[str, Any]) -> object:
+    """Stable identity for a finding, preferring an explicit language-free key."""
+    key = finding.get("key")
+    if isinstance(key, str) and key:
+        return ("key", key)
     return str(finding.get("title", "")).strip().lower()
 
 
-def _finding_map(check: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
+def _finding_map(check: dict[str, Any] | None) -> dict[object, dict[str, Any]]:
+    """Index findings by stable key, keeping duplicate titles distinct."""
     if not check:
         return {}
-    return {
-        _finding_key(finding): finding
-        for finding in check.get("findings", [])
-        if isinstance(finding, dict)
-    }
+    result: dict[object, dict[str, Any]] = {}
+    occurrences: dict[str, int] = {}
+    for finding in check.get("findings", []):
+        if not isinstance(finding, dict):
+            continue
+        base = _finding_key(finding)
+        if isinstance(base, tuple):
+            key = base
+        else:
+            occurrence = occurrences.get(base, 0)
+            occurrences[base] = occurrence + 1
+            key = (base, occurrence)
+        result[key] = finding
+    return result
 
 
 def _finding_body(finding: dict[str, Any]) -> tuple[str, str]:
     return (str(finding.get("detail", "")), str(finding.get("fix", "")))
+
+
+def _has_stable_key(finding: dict[str, Any]) -> bool:
+    """Whether a finding carries a language-independent identity."""
+    key = finding.get("key")
+    return isinstance(key, str) and bool(key)
 
 
 def _change(
@@ -175,7 +189,7 @@ def build_diff(
             if old_severity != new_severity:
                 kind = (
                     "improved"
-                    if _severity_rank(new_severity) < _severity_rank(old_severity)
+                    if severity_rank(new_severity) < severity_rank(old_severity)
                     else "worsened"
                 )
                 changes.append(
@@ -189,7 +203,11 @@ def build_diff(
                         after=new_finding,
                     )
                 )
-            elif _finding_body(old_finding) != _finding_body(new_finding):
+            elif _finding_body(old_finding) != _finding_body(new_finding) and not _has_stable_key(
+                new_finding
+            ):
+                # A stable key means both reports describe the same finding, so
+                # translated text is presentation, not a change worth reporting.
                 changes.append(
                     _change(
                         "changed",
@@ -219,7 +237,7 @@ def build_diff(
     changes.sort(
         key=lambda change: (
             KIND_ORDER.get(str(change["kind"]), 99),
-            -_severity_rank(change["severity"]),
+            -severity_rank(change["severity"]),
             str(change["check_id"]),
             str(change["title"]).lower(),
         )
@@ -238,10 +256,6 @@ def build_diff(
     }
 
 
-def _clean(text: object) -> str:
-    return str(text).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
-
-
 def render_diff_markdown(diff: dict[str, Any]) -> str:
     """Render a human-readable Markdown diff."""
     before = diff["before"]
@@ -250,12 +264,12 @@ def render_diff_markdown(diff: dict[str, Any]) -> str:
     lines = [
         f"# {t('diff.title')}",
         "",
-        f"- **{t('diff.before')}:** {_clean(before.get('host'))} / "
-        f"{_clean(before.get('platform'))} / {_clean(before.get('generated_at'))} / "
-        f"{_clean(before.get('overall_text'))}",
-        f"- **{t('diff.after')}:** {_clean(after.get('host'))} / "
-        f"{_clean(after.get('platform'))} / {_clean(after.get('generated_at'))} / "
-        f"{_clean(after.get('overall_text'))}",
+        f"- **{t('diff.before')}:** {clean_cell(before.get('host'))} / "
+        f"{clean_cell(before.get('platform'))} / {clean_cell(before.get('generated_at'))} / "
+        f"{clean_cell(before.get('overall_text'))}",
+        f"- **{t('diff.after')}:** {clean_cell(after.get('host'))} / "
+        f"{clean_cell(after.get('platform'))} / {clean_cell(after.get('generated_at'))} / "
+        f"{clean_cell(after.get('overall_text'))}",
         "",
         f"## {t('diff.summary')}",
         "",
@@ -277,7 +291,7 @@ def render_diff_markdown(diff: dict[str, Any]) -> str:
             for change in group:
                 lines.append(
                     f"- **{severity_label(change['severity'])} - [{change['check_id']}] "
-                    f"{_clean(change['title'])}**"
+                    f"{clean_cell(change['title'])}**"
                 )
                 if kind in ("improved", "worsened"):
                     lines.append(
@@ -290,7 +304,7 @@ def render_diff_markdown(diff: dict[str, Any]) -> str:
                     )
                 detail = (change.get("after") or change.get("before") or {}).get("detail")
                 if detail:
-                    lines.append(f"  - {t('diff.detail')}: {_clean(detail)}")
+                    lines.append(f"  - {t('diff.detail')}: {clean_cell(detail)}")
 
     lines.extend(["", "---", "", t("diff.footer"), ""])
     return "\n".join(lines)

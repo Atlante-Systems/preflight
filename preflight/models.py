@@ -23,15 +23,28 @@ SEVERITY_ORDER = {
 }
 
 
+def severity_rank(value: object) -> int:
+    """Sort key for a severity code, with unknown values ranked lowest."""
+    try:
+        return SEVERITY_ORDER[Severity(str(value))]
+    except (KeyError, ValueError):
+        return -1
+
+
 @dataclass(frozen=True)
 class Finding:
-    """A single thing worth telling the user about."""
+    """A single thing worth telling the user about.
+
+    ``key`` is an optional language-independent identifier. Built-in checks can
+    set it so reports generated in different languages still compare correctly.
+    """
 
     title: str
     detail: str
     severity: Severity = Severity.INFO
     fix: str | None = None
     fix_url: str | None = None
+    key: str | None = None
 
 
 @dataclass(frozen=True)

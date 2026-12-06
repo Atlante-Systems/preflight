@@ -51,7 +51,7 @@ both catalogs in `preflight/i18n.py`.
 ## 3. Test it
 
 Create `tests/test_firewall.py` with one test per severity path. Mock the
-platform helpers instead of relying on the machine running the test.
+platform helpers instead of relying on the system running the test.
 
 ```bash
 python -m unittest discover -s tests -v
@@ -73,6 +73,7 @@ python -m unittest discover -s tests -v
 - Return an `INFO` finding when a value cannot be read. Never raise for a normal
   unsupported platform.
 - Explain the severity in the detail text.
+- Use `i18n.t()` for finding titles so JSON snapshots get a language-independent key. Pass an explicit `key=` for findings built without `t()`.
 
 ## Publishing a check as a plugin
 

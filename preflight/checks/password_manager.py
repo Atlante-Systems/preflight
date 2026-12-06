@@ -13,6 +13,7 @@ from ..platform_utils import (
     IS_WINDOWS,
     installed_windows_apps,
 )
+from ._common import finding as _shared_finding
 
 TITLE = "Password manager"
 DESCRIPTION = "Looks for a dedicated password manager without reading any vault."
@@ -84,7 +85,7 @@ def _finding(
     severity: Severity,
     fix: str | None = None,
 ) -> Finding:
-    return Finding(title=title, detail=detail, severity=severity, fix=fix, fix_url=GUIDE)
+    return _shared_finding(title, detail, severity, fix, guide=GUIDE)
 
 
 def _matches_windows(name: str) -> bool:

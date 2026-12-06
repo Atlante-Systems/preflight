@@ -17,7 +17,7 @@ PS_SEARCH = (
 
 
 def _windows_finding() -> Finding:
-    code, out, err = powershell(PS_SEARCH, timeout=45)
+    code, out, err = powershell(PS_SEARCH, timeout=20)
     text = out.strip()
     if code != 0 or not text or text == "ERROR":
         return Finding(
@@ -51,7 +51,7 @@ def _windows_finding() -> Finding:
 
 
 def _linux_finding() -> Finding:
-    code, out, _ = run_command(["apt", "list", "--upgradable"], timeout=30)
+    code, out, _ = run_command(["apt", "list", "--upgradable"], timeout=20)
     if code == 0:
         lines = [line for line in out.splitlines() if "[upgradable" in line]
         count = len(lines)
@@ -79,7 +79,7 @@ def _linux_finding() -> Finding:
 
 
 def _macos_finding() -> Finding:
-    code, out, _ = run_command(["softwareupdate", "-l"], timeout=45)
+    code, out, _ = run_command(["softwareupdate", "-l"], timeout=30)
     if code != 0:
         return Finding(
             title=t("update.macos.failed_title"),

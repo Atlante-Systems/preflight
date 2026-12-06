@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Preflight
-GenericName=PC Health Check
-Comment=Read-only, offline PC health check with a shareable report
+GenericName=System Health Check
+Comment=Read-only, offline system health check with a shareable report
 Exec=preflight
 Icon=preflight
 Terminal=false

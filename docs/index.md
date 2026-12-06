@@ -5,7 +5,7 @@ title: Preflight
 # Preflight documentation
 
 Preflight is a small, read-only health check for Windows, Linux, and macOS. It
-looks at the machine, explains what it found in plain language, and writes one
+looks at the system, explains what it found in plain language, and writes one
 local report. It never uploads anything.
 
 ## Start here
@@ -16,9 +16,9 @@ local report. It never uploads anything.
 - **[Contributing](https://github.com/Atlante-Systems/preflight/blob/main/CONTRIBUTING.md)** -
   tests, rules, and pull requests.
 
-## Desktop app
+## Graphical app
 
-The packaged executable opens a Tkinter desktop app when you double-click it.
+The packaged executable opens a Tkinter app when you double-click it.
 The app has a language selector (English or Spanish), a **Run checks** button, a
 finding list, and buttons to save the HTML or JSON report.
 
@@ -30,7 +30,7 @@ preflight check --language es --format txt
 preflight diff before.json after.json
 ```
 
-`preflight gui` opens the same desktop app from a terminal or from source.
+`preflight gui` opens the same app from a terminal or from source.
 
 ## Localisation
 

@@ -25,12 +25,12 @@ Status key: **Done** · **Next** · **Planned** · **Exploring**
 The biggest barrier was that Python had to be installed. This milestone removed it.
 
 - [x] Standalone Windows `.exe` build (PyInstaller, one file, no Python needed)
-- [x] Windows installer with Start Menu and desktop shortcuts
+- [x] Windows installer with Start Menu and optional shortcuts
 - [x] Linux AppImage build
 - [x] GitHub Actions release workflow that attaches all binaries plus `SHA256SUMS.txt`
 - [x] "Download, double-click, done" section in the README
 - [x] Custom application icon for the executable, installer, and shortcuts
-- [x] Double-click mode: no arguments opens the desktop app
+- [x] Double-click mode: no arguments opens the graphical app
 - [x] Offline-first documentation: no telemetry, no network calls, no account
 - [ ] Code signing for the Windows binary: workflow is ready, blocked on a certificate
 
@@ -58,24 +58,24 @@ Each of these is a single new file under `preflight/checks/`. All remain read-on
 
 ## v0.4: Reports that travel (Done)
 
-A consultant should be able to run Preflight on ten machines and hand over one useful document.
+A consultant should be able to run Preflight on ten systems and hand over one useful document.
 
 - [x] HTML report with severity colours, print and PDF friendly
 - [x] JSON and CSV export for people who want to process results
 - [x] Versioned JSON report schema for local tools and later comparisons
 - [x] `preflight diff` to compare two reports and show what improved or got worse
 - [x] Locally stored baseline snapshot (opt-in, never uploaded)
-- [x] Fleet mode: combine reports from several machines into one anonymised summary
+- [x] Fleet mode: combine reports from several systems into one anonymised summary
 - [x] Redaction option for hostnames and drive labels before sharing
 - [x] Documented report, baseline, diff, and fleet commands in the README
 
-**Exit criteria met:** a consultant can save a baseline, compare later runs, and combine several machines into one shareable summary without uploading anything.
+**Exit criteria met:** a consultant can save a baseline, compare later runs, and combine several systems into one shareable summary without uploading anything.
 
 ---
 
 ## v0.5: Community and contributors (Done)
 
-- [x] Desktop app (Tkinter) for people who will never touch a terminal
+- [x] Graphical app (Tkinter) for people who will never touch a terminal
 - [x] English and Spanish localisation for the GUI, CLI, reports, and every finding
 - [x] Plugin discovery via Python entry points, so checks can live in separate repositories
 - [x] Docs site: check catalogue, fix guides, and a "how to add a check" walkthrough

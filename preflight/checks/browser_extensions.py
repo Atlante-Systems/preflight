@@ -14,6 +14,7 @@ from pathlib import Path
 
 from ..i18n import t
 from ..models import Finding, Severity
+from ._common import finding as _shared_finding
 
 TITLE = "Browser extensions"
 DESCRIPTION = "Lists installed extensions and flags broad site or data access."
@@ -63,7 +64,7 @@ def _finding(
     severity: Severity,
     fix: str | None = None,
 ) -> Finding:
-    return Finding(title=title, detail=detail, severity=severity, fix=fix, fix_url=GUIDE)
+    return _shared_finding(title, detail, severity, fix, guide=GUIDE)
 
 
 def _load_json(path: Path) -> dict | None:

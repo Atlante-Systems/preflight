@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -11,8 +12,9 @@ from . import __version__, i18n
 from .diff import build_diff, render_diff
 from .fleet import build_fleet, render_fleet
 from .models import CheckResult, Severity
-from .registry import BY_ID, CHECKS, PLUGIN_ERRORS, Check
+from .registry import Check, get_by_id, get_checks, get_plugin_errors
 from .report import render_csv, render_html, render_json, render_markdown, render_text
+from .runner import run_checks
 from .snapshot import SnapshotError, build_snapshot, dump_snapshot, load_snapshot
 
 TEXT_FORMATS = ("md", "txt", "json")
@@ -41,7 +43,7 @@ class _HelpFormatter(argparse.HelpFormatter):
 
 
 class _ArgumentParser(argparse.ArgumentParser):
-    """ArgumentParser with translated section titles and a custom help flag."""
+    """ArgumentParser with translated section titles, errors, and a help flag."""
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         kwargs.setdefault("formatter_class", _HelpFormatter)
@@ -55,6 +57,45 @@ class _ArgumentParser(argparse.ArgumentParser):
             action="help",
             help=i18n.t("cli.help_help"),
         )
+
+    def error(self, message: str) -> None:
+        """Write a translated argparse error, then exit like argparse does."""
+        self.print_usage(sys.stderr)
+        translated = _translate_argparse_message(message)
+        self.exit(2, f"{self.prog}: {i18n.t('cli.error')}: {translated}\n")
+
+
+_ARGPARSE_PATTERNS = (
+    (
+        re.compile(r"^the following arguments are required: (.+)$"),
+        "cli.required_arguments",
+        ("names",),
+    ),
+    (
+        re.compile(r"^unrecognized arguments: (.+)$"),
+        "cli.unrecognized_arguments",
+        ("arguments",),
+    ),
+    (
+        re.compile(r"^argument (.+?): invalid choice: (.+?) \(choose from (.+)\)$"),
+        "cli.invalid_choice",
+        ("argument", "value", "choices"),
+    ),
+    (
+        re.compile(r"^argument (.+?): expected one argument$"),
+        "cli.expected_one_argument",
+        ("argument",),
+    ),
+)
+
+
+def _translate_argparse_message(message: str) -> str:
+    """Translate the fixed argparse messages Preflight can produce."""
+    for pattern, key, names in _ARGPARSE_PATTERNS:
+        match = pattern.match(message)
+        if match:
+            return i18n.t(key, **dict(zip(names, match.groups())))
+    return message
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -177,9 +218,14 @@ def _language_from_argv(argv: list[str]) -> str | None:
     for index, argument in enumerate(argv):
         if argument == "--language":
             if index + 1 < len(argv):
-                return argv[index + 1]
+                candidate = argv[index + 1]
+                # Do not mistake the next flag for a language value.
+                if candidate and not candidate.startswith("-"):
+                    return candidate
         elif argument.startswith("--language="):
-            return argument.split("=", 1)[1]
+            candidate = argument.split("=", 1)[1]
+            if candidate and not candidate.startswith("-"):
+                return candidate
     return None
 
 
@@ -192,36 +238,32 @@ def _parse_ids(value: str | None) -> set[str] | None:
 def _select_checks(only: str | None, skip: str | None) -> list[Check]:
     only_ids = _parse_ids(only)
     skip_ids = _parse_ids(skip) or set()
+    checks = get_checks()
+    known = set(get_by_id())
+
+    unknown_skips = sorted(skip_ids - known)
+    if unknown_skips:
+        raise ValueError(i18n.t("cli.unknown_ids", ids=", ".join(unknown_skips)))
 
     if only_ids:
-        unknown = sorted(only_ids - set(BY_ID))
+        unknown = sorted(only_ids - known)
         if unknown:
             raise ValueError(i18n.t("cli.unknown_ids", ids=", ".join(unknown)))
         return [
             check
-            for check in CHECKS
+            for check in checks
             if check.check_id in only_ids and check.check_id not in skip_ids
         ]
-    return [check for check in CHECKS if check.check_id not in skip_ids]
+    return [check for check in checks if check.check_id not in skip_ids]
 
 
 def _run_checks(selected: list[Check]) -> list[CheckResult]:
-    results: list[CheckResult] = []
-    for check in selected:
-        print(i18n.t("cli.running", check_id=check.check_id), file=sys.stderr)
-        try:
-            findings = check.run()
-            results.append(CheckResult(check.check_id, check.title, findings))
-        except Exception as exc:  # a broken check must not break the report
-            results.append(
-                CheckResult(
-                    check.check_id,
-                    check.title,
-                    [],
-                    error=f"{type(exc).__name__}: {exc}",
-                )
-            )
-    return results
+    return run_checks(
+        selected,
+        on_start=lambda check: print(
+            i18n.t("cli.running", check_id=check.check_id), file=sys.stderr
+        ),
+    )
 
 
 def _render_results(results: list[CheckResult], fmt: str, *, redact: bool) -> str:
@@ -274,7 +316,34 @@ def _selected_or_none(only: str | None, skip: str | None) -> list[Check] | None:
     return selected
 
 
+def _print_plugin_errors() -> None:
+    for error in get_plugin_errors():
+        print(
+            i18n.t("cli.prefix", message=i18n.t("cli.plugin_ignored", message=error)),
+            file=sys.stderr,
+        )
+
+
+def _configure_output() -> None:
+    """Use UTF-8 for redirected output so translations survive pipes and files.
+
+    Interactive Windows consoles already handle Unicode themselves, so only
+    non-terminal streams are reconfigured.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        if getattr(stream, "isatty", lambda: True)():
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, OSError, ValueError):
+            pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _configure_output()
     raw_argv = list(sys.argv[1:] if argv is None else argv)
     requested = _language_from_argv(raw_argv) or i18n.system_language()
     try:
@@ -290,13 +359,8 @@ def main(argv: list[str] | None = None) -> int:
     if getattr(args, "language", None):
         i18n.set_language(args.language)
 
-    for error in PLUGIN_ERRORS:
-        print(
-            i18n.t("cli.prefix", message=i18n.t("cli.plugin_ignored", message=error)),
-            file=sys.stderr,
-        )
-
     if args.command == "gui":
+        _print_plugin_errors()
         try:
             from .gui import run_gui
         except ImportError as exc:  # a build without Tk should fail clearly
@@ -308,8 +372,10 @@ def main(argv: list[str] | None = None) -> int:
         return run_gui(language=i18n.get_language())
 
     if args.command == "list":
+        checks = get_checks()
+        _print_plugin_errors()
         print(i18n.t("cli.available_checks", version=__version__))
-        for check in CHECKS:
+        for check in checks:
             print(f"  {check.check_id:<20} {check.title}")
             print(f"  {'':<20} {check.description}")
         return 0
@@ -318,6 +384,7 @@ def main(argv: list[str] | None = None) -> int:
         selected = _selected_or_none(args.only, args.skip)
         if selected is None:
             return 2
+        _print_plugin_errors()
         results = _run_checks(selected)
 
         if args.command == "baseline":
@@ -336,7 +403,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             reports = _load_reports(args.reports)
             report = render_fleet(build_fleet(reports, redact=True), args.format)
-    except (SnapshotError, ValueError) as exc:
+    except (SnapshotError, ValueError, KeyError, TypeError, AttributeError) as exc:
         print(i18n.t("cli.prefix", message=str(exc)), file=sys.stderr)
         return 2
 

@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>io.github.atlantesystems.preflight</id>
   <name>Preflight</name>
-  <summary>Read-only, offline PC health check with a shareable report</summary>
+  <summary>Read-only, offline system health check with a shareable report</summary>
   <metadata_license>MIT</metadata_license>
   <project_license>MIT</project_license>
   <description>
@@ -42,9 +42,14 @@
   </developer>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.1" date="2026-12-06">
+      <description>
+        <p>Runs checks concurrently, hardens report loading and redaction, and uses system-neutral language throughout the app and documentation.</p>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-12-05">
       <description>
-        <p>Adds a Tkinter desktop app, English and Spanish localisation, plugin checks, and contributor documentation.</p>
+        <p>Adds a Tkinter graphical app, English and Spanish localisation, plugin checks, and contributor documentation.</p>
       </description>
     </release>
     <release version="0.4.0" date="2026-12-05">

@@ -45,7 +45,7 @@ English is the source language. `preflight/i18n.py` holds both catalogs, and
 - Add the key to **both** `en` and `es`. `tests/test_i18n.py` checks that the key
   sets and placeholders match.
 - Keep product names, command names, and URLs unchanged.
-- Use neutral Spanish. Prefer "equipo" for a computer and "comprobación" for a
+- Use neutral Spanish. Prefer "equipo" for a system and "comprobación" for a
   check.
 - Never build a sentence by concatenating translated fragments. Put the whole
   sentence in one catalog entry with placeholders.

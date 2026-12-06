@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,14 +35,18 @@ class OsSupportTests(unittest.TestCase):
 class WindowsSmartTests(unittest.TestCase):
     def test_physical_disk_json_is_parsed(self):
         sample = '[{"FriendlyName":"Samsung SSD","HealthStatus":"Healthy"}]'
-        with patch.object(disk_health, "run_command", return_value=(0, sample, "")):
+        with patch.object(
+            disk_health, "powershell_json", return_value=json.loads(sample)
+        ):
             findings = disk_health._smart_findings_windows()
         self.assertEqual(findings[0].severity, Severity.OK)
         self.assertIn("Samsung SSD", findings[0].title)
 
     def test_unhealthy_disk_is_critical(self):
         sample = '[{"FriendlyName":"Old HDD","HealthStatus":"Unhealthy"}]'
-        with patch.object(disk_health, "run_command", return_value=(0, sample, "")):
+        with patch.object(
+            disk_health, "powershell_json", return_value=json.loads(sample)
+        ):
             findings = disk_health._smart_findings_windows()
         self.assertEqual(findings[0].severity, Severity.CRITICAL)
 

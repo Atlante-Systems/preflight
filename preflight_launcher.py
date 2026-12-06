@@ -1,7 +1,7 @@
 """Entry point for the frozen Windows and Linux builds.
 
 Running the packaged executable with no arguments is the "double-click"
-experience: open the Tkinter desktop interface. Passing arguments forwards them
+experience: open the Tkinter graphical interface. Passing arguments forwards them
 to the normal CLI, so the same binary behaves like ``preflight check --only
 os_support`` when used from a terminal.
 
@@ -17,6 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from preflight import i18n
 from preflight.cli import main
 
 
@@ -43,26 +44,57 @@ def _open_report(path: Path) -> None:
         pass
 
 
+def _console_window() -> int | None:
+    """The current console handle on a frozen Windows build, if any."""
+    if not (_is_frozen() and sys.platform == "win32"):
+        return None
+    try:
+        import ctypes
+
+        return int(ctypes.windll.kernel32.GetConsoleWindow()) or None
+    except (AttributeError, OSError):
+        return None
+
+
+def _show_console(visible: bool) -> None:
+    window = _console_window()
+    if window is None:
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.user32.ShowWindow(window, 5 if visible else 0)
+    except (AttributeError, OSError):
+        pass
+
+
 def _run_gui() -> int | None:
-    """Open the GUI, or return ``None`` when Tk is not available."""
+    """Open the GUI, or return ``None`` when Tk or a display is unavailable."""
     try:
         from preflight.gui import run_gui
     except ImportError:
         return None
-    return run_gui()
+    # A double-clicked build should show the window, not a terminal behind it.
+    _show_console(False)
+    code = run_gui()
+    if code == 2:
+        # Tk or the display is missing: restore the console for the fallback.
+        _show_console(True)
+        return None
+    return code
 
 
 def _run_report_fallback() -> int:
     report = _default_report_path()
     code = main(["check", "-o", str(report)])
-    print(f"\nReport saved to: {report}")
+    print(i18n.t("launcher.report_saved", path=report))
 
     if report.exists():
         _open_report(report)
 
     if _is_frozen() and sys.platform == "win32" and os.environ.get("PREFLIGHT_NO_PAUSE") != "1":
         try:
-            input("\nPress Enter to close this window...")
+            input(i18n.t("launcher.press_enter"))
         except (EOFError, KeyboardInterrupt):
             pass
     return code

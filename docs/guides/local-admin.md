@@ -41,7 +41,7 @@ admin group. Keep at least one working admin account before you change anything.
 ## Why this is worth doing
 
 Most malware runs with the permissions of the user who launched it. A standard
-account turns "the attacker owns the PC" into "the attacker owns one user's
+account turns "the attacker owns the system" into "the attacker owns one user's
 files", which is still bad but much easier to recover from.
 
 ## What "unknown" means

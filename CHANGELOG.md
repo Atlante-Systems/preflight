@@ -2,11 +2,29 @@
 
 All notable changes to this project are documented here.
 
+## [0.5.1] - 2026-12-06
+
+Faster checks, sturdier reports, and a more consistent language experience.
+
+- Run independent checks concurrently while keeping report order stable; set `PREFLIGHT_JOBS=1` to run sequentially
+- Run the Windows BitLocker and CIM queries in parallel, and skip absent or network drives instead of probing every letter
+- Load checks lazily so startup and `preflight --version` do not import every platform tool
+- Accept UTF-8 reports with a byte-order mark and reject oversized or malformed reports with a readable error
+- Redact UNC shares, bare drive letters, and common `/Users`, `/srv`, `/opt`, and `/var` paths
+- Give findings language-independent keys so `diff` and `fleet` compare reports across English and Spanish
+- Translate CLI argument errors and CSV column headers
+- Refuse an unknown `--skip` check ID instead of silently ignoring it
+- Keep GUI language changes consistent by disabling the selector during a run and re-running checks afterward
+- Add a redaction option and a descriptive default filename to GUI exports
+- Decode command output as UTF-8, keep trailing timestamps intact, and hide the console window behind the GUI
+- Use system-neutral language throughout the interface, docs, and package metadata
+- Updated documentation and added 28 regression tests, bringing the suite to 126
+
 ## [0.5.0] - 2026-12-05
 
-A desktop app, in your language.
+A graphical app, in your language.
 
-- Added a standard-library Tkinter desktop app for the double-click experience
+- Added a standard-library Tkinter graphical app for the double-click experience
 - Added English and Spanish localisation for the GUI, CLI help, reports, severity labels, check titles, and every finding
 - Added `--language en|es` to `check`, `baseline`, `diff`, `fleet`, and `list`, plus a `gui` subcommand
 - Made `PREFLIGHT_LANG` set the default language for a session
@@ -25,7 +43,7 @@ Reports that travel.
 - Added a versioned JSON report schema for scripts and later comparisons
 - Added `preflight baseline` for an explicit local baseline snapshot
 - Added `preflight diff` for new, resolved, improved, and worsened findings
-- Added `preflight fleet` for an anonymised multi-machine summary
+- Added `preflight fleet` for an anonymised multi-system summary
 - Added `--redact` to replace hostnames and common drive or mount labels
 - Neutralised spreadsheet formulas in CSV cells before export
 - Added 19 new tests, bringing the suite to 67
@@ -53,7 +71,7 @@ Broader checks and a permissive installer toolchain.
 Easy-to-run release.
 
 - Added a standalone Windows `.exe` (PyInstaller, single file, no Python required)
-- Added an Inno Setup installer with Start Menu and optional desktop shortcuts
+- Added an Inno Setup installer with Start Menu and optional shortcuts
 - Added a Linux AppImage build
 - Added a release workflow that publishes the `.exe`, installer, AppImage, and `SHA256SUMS.txt` on every `v*` tag
 - Added optional code signing support for Windows builds via repository secrets

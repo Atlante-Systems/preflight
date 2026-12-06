@@ -15,6 +15,7 @@ from ..platform_utils import (
     installed_windows_apps,
     run_command,
 )
+from ._common import finding as _shared_finding
 
 TITLE = "Backup status"
 DESCRIPTION = "Looks for a configured backup without reading backup contents."
@@ -73,7 +74,7 @@ def _finding(
     severity: Severity,
     fix: str | None = None,
 ) -> Finding:
-    return Finding(title=title, detail=detail, severity=severity, fix=fix, fix_url=GUIDE)
+    return _shared_finding(title, detail, severity, fix, guide=GUIDE)
 
 
 def _file_history_configured() -> str | None:

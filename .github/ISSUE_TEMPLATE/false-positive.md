@@ -16,7 +16,7 @@ Paste the finding title and detail, or the relevant lines from the report.
 
 ## What is actually true?
 
-Tell us what is installed or configured on the machine. A screenshot or a short
+Tell us what is installed or configured on the system. A screenshot or a short
 command output is welcome, but remove anything private first.
 
 ## Your system

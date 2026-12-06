@@ -1,5 +1,5 @@
 @echo off
-REM Double-click launcher for Windows. Opens the Preflight desktop interface.
+REM Double-click launcher for Windows. Opens the Preflight graphical interface.
 cd /d "%~dp0"
 
 where py >nul 2>nul

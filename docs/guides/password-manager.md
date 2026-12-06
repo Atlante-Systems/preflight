@@ -18,8 +18,8 @@ These are common, well-known options:
 - **Dashlane**, **NordPass**, **Enpass**, or **Keeper** (paid alternatives)
 
 Use the one that fits how you work. A local KeePassXC database is a good choice if
-you do not want cloud sync. A synced manager is easier to use on a phone and a
-laptop.
+you do not want cloud sync. A synced manager is easier to use across your
+devices.
 
 ## Set it up safely
 
@@ -29,7 +29,7 @@ laptop.
    you want one source of truth.
 4. Change the most important passwords first: email, banking, and any account
    that can reset the others.
-5. Store the recovery kit or emergency sheet offline, not only on the same laptop.
+5. Store the recovery kit or emergency sheet offline, not only on the same system.
 
 ## If you do not want a dedicated app
 

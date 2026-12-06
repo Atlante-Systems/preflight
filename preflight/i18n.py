@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import os
 import sys
+from functools import lru_cache
 from string import Formatter
 
 DEFAULT_LANGUAGE = "en"
@@ -29,6 +30,7 @@ CATALOGS: dict[str, dict[str, str]] = {
         "redact.host": "[redacted host]",
         "redact.drive": "drive",
         "redact.mount": "mount",
+        "redact.share": "share",
         "redact.root": "[root]",
         # Severity and overall state
         "severity.OK": "OK",
@@ -56,15 +58,15 @@ CATALOGS: dict[str, dict[str, str]] = {
         "report.fix": "Fix",
         "report.guide": "Guide",
         "report.guides": "Guides and references",
-        "report.read_only": "Read-only check. No changes were made to this machine. More checks: {url}",
+        "report.read_only": "Read-only check. No changes were made to this system. More checks: {url}",
         # HTML report
-        "report.html.title": "PC health report",
+        "report.html.title": "System health report",
         "report.html.page_title": "Preflight report - {host}",
         "report.html.findings_count": "Findings: {total}. Checks: {checks}.",
         "report.html.severity_summary": "Severity summary",
         "report.html.checks": "Checks",
         "report.html.read_guide": "Read the guide",
-        "report.html.read_only": "Read-only check. No changes were made to this machine.",
+        "report.html.read_only": "Read-only check. No changes were made to this system.",
         # Diff
         "diff.title": "Preflight diff",
         "diff.before": "Before",
@@ -86,10 +88,10 @@ CATALOGS: dict[str, dict[str, str]] = {
         "diff.check_error_changed": "Check error changed",
         # Fleet
         "fleet.title": "Preflight fleet summary",
-        "fleet.machines": "Machines",
+        "fleet.machines": "Systems",
         "fleet.overall": "Overall",
-        "fleet.machines_with_warnings": "Machines with warnings",
-        "fleet.machines_with_criticals": "Machines with critical findings",
+        "fleet.machines_with_warnings": "Systems with warnings",
+        "fleet.machines_with_criticals": "Systems with critical findings",
         "fleet.severity_totals": "Severity totals",
         "fleet.findings": "Findings",
         "fleet.checks": "Checks",
@@ -101,15 +103,16 @@ CATALOGS: dict[str, dict[str, str]] = {
         "fleet.most_common_findings": "Most common findings",
         "fleet.none": "None",
         "fleet.and_more": "...and {count} more",
-        "fleet.machines_section": "Machines",
+        "fleet.machines_section": "Systems",
         "fleet.host": "Host",
         "fleet.platform": "Platform",
         "fleet.footer": "Hostnames and common mount labels are always redacted. Nothing was uploaded.",
         "fleet.requires_report": "at least one report is required",
+        "fleet.invalid_report": "report {index} does not contain a JSON object",
         "fleet.unknown_host": "unknown-host",
         "fleet.unknown_platform": "unknown platform",
         # CLI
-        "cli.description": "Read-only PC health check with shareable reports.",
+        "cli.description": "Read-only system health check with shareable reports.",
         "cli.available_checks": "Preflight {version} - available checks:",
         "cli.running": "  running {check_id}...",
         "cli.wrote": "Wrote {path}",
@@ -127,7 +130,7 @@ CATALOGS: dict[str, dict[str, str]] = {
         "cli.diff_help": "compare two JSON reports",
         "cli.fleet_help": "combine several JSON reports into an anonymised summary",
         "cli.list_help": "list available checks",
-        "cli.gui_help": "open the desktop interface",
+        "cli.gui_help": "open the graphical interface",
         "cli.output_help": "write the result to FILE instead of stdout",
         "cli.format_help": "output format (default: md)",
         "cli.redact_help": "redact hostname and common drive or mount labels",
@@ -140,10 +143,16 @@ CATALOGS: dict[str, dict[str, str]] = {
         "cli.reports_help": "JSON reports to combine",
         "cli.language_help": "report language: en or es (default: system language)",
         "cli.invalid_language": "unsupported language: {language}",
+        "cli.error": "error",
+        "cli.required_arguments": "the following arguments are required: {names}",
+        "cli.unrecognized_arguments": "unrecognized arguments: {arguments}",
+        "cli.invalid_choice": "argument {argument}: invalid choice: {value} (choose from {choices})",
+        "cli.expected_one_argument": "argument {argument}: expected one argument",
+        "cli.invalid_value": "argument {argument}: {message}",
         # GUI
         "gui.title": "Preflight",
         "gui.heading": "Preflight",
-        "gui.subheading": "Read-only PC health check. Nothing leaves this machine.",
+        "gui.subheading": "Read-only system health check. Nothing leaves this system.",
         "gui.language": "Language",
         "gui.run": "Run checks",
         "gui.running": "Running checks...",
@@ -177,12 +186,27 @@ CATALOGS: dict[str, dict[str, str]] = {
         "gui.tk_missing": "Tkinter is not available in this build: {error}",
         "gui.display_missing": "Could not open a window: {error}",
         "gui.language_changed": "Language changed.",
+        "gui.run_in_progress": "Wait for the current run to finish.",
+        "gui.redact": "Redact host and drive names",
         "gui.progress": "Check {current} of {total}",
         "gui.no_findings": "No findings.",
-        "gui.machine": "Machine",
+        "gui.machine": "System",
         "gui.platform": "Platform",
         "gui.generated": "Generated",
         "gui.engine": "Engine",
+        # Launcher
+        "launcher.report_saved": "Report saved to: {path}",
+        "launcher.press_enter": "Press Enter to close this window...",
+        # CSV report
+        "csv.check_id": "check_id",
+        "csv.check_title": "check_title",
+        "csv.check_severity": "check_severity",
+        "csv.finding_severity": "finding_severity",
+        "csv.finding_title": "finding_title",
+        "csv.finding_detail": "finding_detail",
+        "csv.fix": "fix",
+        "csv.fix_url": "fix_url",
+        "csv.error": "error",
         # Check titles and descriptions
         "check.os_support.title": "Operating system support",
         "check.os_support.description": "Checks whether the OS is still receiving security updates.",
@@ -224,7 +248,7 @@ CATALOGS: dict[str, dict[str, str]] = {
         "os.windows.server_detail": "Build {build}. Keep Windows Update turned on for security fixes.",
         "os.windows.10_title": "Windows 10 is no longer supported",
         "os.windows.10_detail": "Windows 10 (build {build}) stopped receiving security updates on {date}. Unsupported systems are an easy target for malware.",
-        "os.windows.10_fix": "Back up your files. If the PC supports Windows 11, upgrade. If it does not, consider Linux Mint XFCE or replacing the machine.",
+        "os.windows.10_fix": "Back up your files. If the system supports Windows 11, upgrade. If it does not, consider Linux Mint XFCE or replacing the hardware.",
         "os.windows.unknown_title": "Windows support status is unknown to Preflight",
         "os.windows.unknown_detail": "Build {build}. Preflight has explicit rules for Windows 10 and 11.",
         "os.other.title": "{system} support check is not implemented yet",
@@ -293,7 +317,7 @@ CATALOGS: dict[str, dict[str, str]] = {
         "encryption.linux.luks_detail": "Preflight found {count} LUKS volume(s), but the root filesystem ({source}) does not appear to be on one. Confirm that the system disk itself is encrypted.",
         "encryption.linux.luks_fix": "Run `lsblk -f` and check whether the root device is inside a LUKS mapping.",
         "encryption.linux.none_title": "No LUKS encryption was detected",
-        "encryption.linux.none_detail": "The root filesystem does not appear to be encrypted and no LUKS volumes were found. A stolen laptop exposes all local files.",
+        "encryption.linux.none_detail": "The root filesystem does not appear to be encrypted and no LUKS volumes were found. If the system is stolen, all local files are exposed.",
         "encryption.linux.none_fix": "Plan a reinstall with LUKS encryption, or encrypt your important data with a tool you trust.",
         "encryption.macos.on_title": "FileVault is on",
         "encryption.macos.on_detail": "The startup disk is encrypted with FileVault.",
@@ -375,7 +399,7 @@ CATALOGS: dict[str, dict[str, str]] = {
         "admin.windows.elevated": " Preflight is currently running elevated.",
         "admin.windows.limited": " UAC limits this session, but the account can still approve admin actions.",
         "admin.windows.admin_title": "Daily account is an administrator",
-        "admin.windows.admin_detail": "This account is in the local Administrators group.{extra} Malware that gets approval can take over the whole PC.",
+        "admin.windows.admin_detail": "This account is in the local Administrators group.{extra} Malware that gets approval can take over the whole system.",
         "admin.windows.admin_fix": "Use a standard account for daily work and a separate admin account for installs.",
         "admin.standard_title": "Daily account is a standard user",
         "admin.windows.standard_detail": "This account is not in the local Administrators group. That limits what malware can do.",
@@ -430,6 +454,7 @@ CATALOGS: dict[str, dict[str, str]] = {
         "redact.host": "[equipo oculto]",
         "redact.drive": "unidad",
         "redact.mount": "punto de montaje",
+        "redact.share": "recurso compartido",
         "redact.root": "[raíz]",
         # Severity and overall state
         "severity.OK": "CORRECTO",
@@ -459,7 +484,7 @@ CATALOGS: dict[str, dict[str, str]] = {
         "report.guides": "Guías y referencias",
         "report.read_only": "Comprobación de solo lectura. No se modificó este equipo. Más comprobaciones: {url}",
         # HTML report
-        "report.html.title": "Informe de estado del PC",
+        "report.html.title": "Informe de estado del sistema",
         "report.html.page_title": "Informe de Preflight - {host}",
         "report.html.findings_count": "Hallazgos: {total}. Comprobaciones: {checks}.",
         "report.html.severity_summary": "Resumen por severidad",
@@ -507,10 +532,11 @@ CATALOGS: dict[str, dict[str, str]] = {
         "fleet.platform": "Plataforma",
         "fleet.footer": "Los nombres de equipo y las etiquetas de disco se ocultan siempre. No se subió nada.",
         "fleet.requires_report": "se requiere al menos un informe",
+        "fleet.invalid_report": "el informe {index} no contiene un objeto JSON",
         "fleet.unknown_host": "equipo-desconocido",
         "fleet.unknown_platform": "plataforma desconocida",
         # CLI
-        "cli.description": "Comprobación de estado del PC de solo lectura con informes para compartir.",
+        "cli.description": "Comprobación de estado del sistema de solo lectura con informes para compartir.",
         "cli.available_checks": "Preflight {version} - comprobaciones disponibles:",
         "cli.running": "  ejecutando {check_id}...",
         "cli.wrote": "Guardado en {path}",
@@ -528,7 +554,7 @@ CATALOGS: dict[str, dict[str, str]] = {
         "cli.diff_help": "comparar dos informes JSON",
         "cli.fleet_help": "combinar varios informes JSON en un resumen anónimo",
         "cli.list_help": "listar las comprobaciones disponibles",
-        "cli.gui_help": "abrir la interfaz de escritorio",
+        "cli.gui_help": "abrir la interfaz gráfica",
         "cli.output_help": "escribir el resultado en ARCHIVO en lugar de la salida estándar",
         "cli.format_help": "formato de salida (predeterminado: md)",
         "cli.redact_help": "ocultar el nombre del equipo y las etiquetas de disco o punto de montaje",
@@ -541,10 +567,16 @@ CATALOGS: dict[str, dict[str, str]] = {
         "cli.reports_help": "informes JSON que se combinarán",
         "cli.language_help": "idioma del informe: en o es (predeterminado: idioma del sistema)",
         "cli.invalid_language": "idioma no compatible: {language}",
+        "cli.error": "error",
+        "cli.required_arguments": "faltan los siguientes argumentos: {names}",
+        "cli.unrecognized_arguments": "argumentos no reconocidos: {arguments}",
+        "cli.invalid_choice": "argumento {argument}: opción no válida: {value} (elegir entre {choices})",
+        "cli.expected_one_argument": "argumento {argument}: se esperaba un argumento",
+        "cli.invalid_value": "argumento {argument}: {message}",
         # GUI
         "gui.title": "Preflight",
         "gui.heading": "Preflight",
-        "gui.subheading": "Comprobación de estado del PC de solo lectura. Nada sale de este equipo.",
+        "gui.subheading": "Comprobación de estado del sistema de solo lectura. Nada sale de este equipo.",
         "gui.language": "Idioma",
         "gui.run": "Ejecutar comprobaciones",
         "gui.running": "Ejecutando comprobaciones...",
@@ -578,12 +610,27 @@ CATALOGS: dict[str, dict[str, str]] = {
         "gui.tk_missing": "Tkinter no está disponible en esta compilación: {error}",
         "gui.display_missing": "No se pudo abrir una ventana: {error}",
         "gui.language_changed": "Idioma cambiado.",
+        "gui.run_in_progress": "Espera a que termine la ejecución actual.",
+        "gui.redact": "Ocultar equipo y unidades",
         "gui.progress": "Comprobación {current} de {total}",
         "gui.no_findings": "Sin hallazgos.",
         "gui.machine": "Equipo",
         "gui.platform": "Plataforma",
         "gui.generated": "Generado",
         "gui.engine": "Motor",
+        # Launcher
+        "launcher.report_saved": "Informe guardado en: {path}",
+        "launcher.press_enter": "Pulsa Intro para cerrar esta ventana...",
+        # CSV report
+        "csv.check_id": "id_comprobacion",
+        "csv.check_title": "titulo_comprobacion",
+        "csv.check_severity": "severidad_comprobacion",
+        "csv.finding_severity": "severidad_hallazgo",
+        "csv.finding_title": "titulo_hallazgo",
+        "csv.finding_detail": "detalle_hallazgo",
+        "csv.fix": "solucion",
+        "csv.fix_url": "url_guia",
+        "csv.error": "error",
         # Check titles and descriptions
         "check.os_support.title": "Compatibilidad del sistema operativo",
         "check.os_support.description": "Comprueba si el sistema operativo sigue recibiendo actualizaciones de seguridad.",
@@ -625,7 +672,7 @@ CATALOGS: dict[str, dict[str, str]] = {
         "os.windows.server_detail": "Compilación {build}. Mantén Windows Update activado para recibir correcciones de seguridad.",
         "os.windows.10_title": "Windows 10 ya no tiene soporte",
         "os.windows.10_detail": "Windows 10 (compilación {build}) dejó de recibir actualizaciones de seguridad el {date}. Los sistemas sin soporte son un objetivo fácil para el malware.",
-        "os.windows.10_fix": "Haz una copia de seguridad de tus archivos. Si el PC admite Windows 11, actualízalo. Si no, considera Linux Mint XFCE o cambiar el equipo.",
+        "os.windows.10_fix": "Haz una copia de seguridad de tus archivos. Si el equipo admite Windows 11, actualízalo. Si no, considera Linux Mint XFCE o cambiar el hardware.",
         "os.windows.unknown_title": "Preflight no conoce el estado de soporte de Windows",
         "os.windows.unknown_detail": "Compilación {build}. Preflight tiene reglas explícitas para Windows 10 y 11.",
         "os.other.title": "La comprobación de soporte de {system} aún no está implementada",
@@ -694,7 +741,7 @@ CATALOGS: dict[str, dict[str, str]] = {
         "encryption.linux.luks_detail": "Preflight encontró {count} volumen(es) LUKS, pero el sistema de archivos raíz ({source}) no parece estar en uno. Confirma que el disco del sistema esté cifrado.",
         "encryption.linux.luks_fix": "Ejecuta `lsblk -f` y comprueba si el dispositivo raíz está dentro de una asignación LUKS.",
         "encryption.linux.none_title": "No se detectó cifrado LUKS",
-        "encryption.linux.none_detail": "El sistema de archivos raíz no parece estar cifrado y no se encontraron volúmenes LUKS. Un portátil robado expone todos los archivos locales.",
+        "encryption.linux.none_detail": "El sistema de archivos raíz no parece estar cifrado y no se encontraron volúmenes LUKS. Si roban el equipo, todos los archivos locales quedan expuestos.",
         "encryption.linux.none_fix": "Planifica una reinstalación con cifrado LUKS o cifra tus datos importantes con una herramienta de confianza.",
         "encryption.macos.on_title": "FileVault está activado",
         "encryption.macos.on_detail": "El disco de arranque está cifrado con FileVault.",
@@ -776,7 +823,7 @@ CATALOGS: dict[str, dict[str, str]] = {
         "admin.windows.elevated": " Preflight se está ejecutando actualmente con privilegios elevados.",
         "admin.windows.limited": " El UAC limita esta sesión, pero la cuenta aún puede aprobar acciones de administrador.",
         "admin.windows.admin_title": "La cuenta diaria es administradora",
-        "admin.windows.admin_detail": "Esta cuenta pertenece al grupo Administradores local.{extra} El malware que consiga aprobación puede tomar el control de todo el PC.",
+        "admin.windows.admin_detail": "Esta cuenta pertenece al grupo Administradores local.{extra} El malware que consiga aprobación puede tomar el control de todo el sistema.",
         "admin.windows.admin_fix": "Usa una cuenta estándar para el trabajo diario y una cuenta de administrador aparte para las instalaciones.",
         "admin.standard_title": "La cuenta diaria es un usuario estándar",
         "admin.windows.standard_detail": "Esta cuenta no pertenece al grupo Administradores local. Eso limita lo que puede hacer el malware.",
@@ -894,19 +941,41 @@ def system_language() -> str:
 _current_language = DEFAULT_LANGUAGE
 
 
-def translate(key: str, /, **values: object) -> str:
-    """Translate a catalog key, falling back to the key itself."""
-    catalog = CATALOGS.get(_current_language, CATALOGS[DEFAULT_LANGUAGE])
+class Translated(str):
+    """A translated string that remembers which catalog key produced it.
+
+    Reports use this to give built-in findings a language-independent identity
+    without every check having to pass a key by hand.
+    """
+
+    __slots__ = ("catalog_key",)
+
+    def __new__(cls, value: str, catalog_key: str) -> "Translated":
+        instance = super().__new__(cls, value)
+        instance.catalog_key = catalog_key
+        return instance
+
+
+@lru_cache(maxsize=None)
+def _template(language: str, key: str) -> str:
+    """Cached catalog lookup with English fallback."""
+    catalog = CATALOGS.get(language, CATALOGS[DEFAULT_LANGUAGE])
     template = catalog.get(key)
     if template is None:
         template = CATALOGS[DEFAULT_LANGUAGE].get(key, key)
+    return template
+
+
+def translate(key: str, /, **values: object) -> str:
+    """Translate a catalog key, falling back to the key itself."""
+    template = _template(_current_language, key)
     if not values:
-        return template
+        return Translated(template, key)
     try:
-        return template.format(**values)
+        return Translated(template.format(**values), key)
     except (KeyError, IndexError, ValueError):
         # A malformed third-party or partial string should never break a report.
-        return template
+        return Translated(template, key)
 
 
 t = translate

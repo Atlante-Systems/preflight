@@ -21,9 +21,14 @@ from .models import SEVERITY_ORDER, CheckResult, Finding, Severity
 from .platform_utils import hostname, platform_label
 
 REDACTED_HOST = "[redacted host]"
+MAX_SNAPSHOT_BYTES = 20 * 1024 * 1024
 
-_WINDOWS_DRIVE = re.compile(r"\b[A-Za-z]:\\")
-_UNIX_MOUNT = re.compile(r"(?<![\w:/])/(?:home|mnt|media|Volumes|run/media)(?:/[^\s,.;:)]*)?")
+_WINDOWS_DRIVE = re.compile(r"(?<![A-Za-z0-9_])[A-Za-z]:(?=\\|[\s,.;:)\]]|$)")
+_UNC_PATH = re.compile(r"\\\\[^\s\\/]+\\[^\s)\]]*")
+_UNIX_MOUNT = re.compile(
+    r"(?<![\w:/])/(?:home|mnt|media|Volumes|run/media|Users|srv|opt|var)"
+    r"(?=/|[\s.,)]|$)(?:/[^\s,.;:)]*)?"
+)
 _ROOT_MOUNT = re.compile(r"(?<=on )/(?=[\s.,)])")
 
 SEVERITIES = (Severity.CRITICAL, Severity.WARNING, Severity.INFO, Severity.OK)
@@ -73,7 +78,7 @@ class Redactor:
         self.host = host
         self.enabled = enabled
         self._labels: dict[tuple[str, str], str] = {}
-        self._next_label = {"drive": 1, "mount": 1}
+        self._next_label = {"drive": 1, "mount": 1, "share": 1}
         self._host_pattern = (
             re.compile(rf"\b{re.escape(host)}\b", re.IGNORECASE) if host else None
         )
@@ -85,6 +90,11 @@ class Redactor:
             self._next_label[kind] += 1
         return self._labels[key]
 
+    def _undecorate(self, kind: str, value: str) -> str:
+        """Redact a path but keep any trailing sentence punctuation."""
+        stripped = value.rstrip(".,;:")
+        return self._label(kind, stripped) + value[len(stripped):]
+
     def text(self, value: object) -> str:
         """Redact a value when redaction is enabled, otherwise return it unchanged."""
         text = str(value)
@@ -92,19 +102,36 @@ class Redactor:
             return text
         if self._host_pattern is not None:
             text = self._host_pattern.sub(t("redact.host"), text)
+        text = _UNC_PATH.sub(lambda match: self._undecorate("share", match.group(0)), text)
         text = _WINDOWS_DRIVE.sub(lambda match: self._label("drive", match.group(0).upper()), text)
         text = _UNIX_MOUNT.sub(lambda match: self._label("mount", match.group(0)), text)
         return _ROOT_MOUNT.sub(t("redact.root"), text)
 
 
-def _finding_dict(finding: Finding, redactor: Redactor) -> dict[str, Any]:
+def _finding_dict(finding: Finding, redactor: Redactor, key: str | None) -> dict[str, Any]:
     return {
         "title": redactor.text(finding.title),
         "detail": redactor.text(finding.detail),
         "severity": finding.severity.value,
         "fix": redactor.text(finding.fix) if finding.fix else None,
         "fix_url": finding.fix_url,
+        "key": key,
     }
+
+
+def _finding_keys(findings: list[Finding]) -> list[str | None]:
+    """Derive language-independent keys, numbering repeated catalog entries."""
+    seen: dict[str, int] = {}
+    keys: list[str | None] = []
+    for finding in findings:
+        base = finding.key or getattr(finding.title, "catalog_key", None)
+        if not base:
+            keys.append(None)
+            continue
+        occurrence = seen.get(base, 0)
+        seen[base] = occurrence + 1
+        keys.append(base if occurrence == 0 else f"{base}:{occurrence}")
+    return keys
 
 
 def build_snapshot(
@@ -124,13 +151,17 @@ def build_snapshot(
 
     checks = []
     for result in results:
+        keys = _finding_keys(result.findings)
         checks.append(
             {
                 "id": result.check_id,
                 "title": redactor.text(result.title),
                 "severity": result.highest_severity.value,
                 "error": redactor.text(result.error) if result.error else None,
-                "findings": [_finding_dict(finding, redactor) for finding in result.findings],
+                "findings": [
+                    _finding_dict(finding, redactor, key)
+                    for finding, key in zip(result.findings, keys)
+                ],
             }
         )
 
@@ -152,6 +183,27 @@ def build_snapshot(
     }
 
 
+def _validate_finding(
+    finding: object,
+    source: str,
+    check_id: str,
+    index: int,
+) -> None:
+    if not isinstance(finding, dict):
+        raise SnapshotError(
+            f"{source} check {check_id!r} has an invalid finding at position {index}"
+        )
+    for field in ("title", "detail"):
+        if not isinstance(finding.get(field), str):
+            raise SnapshotError(
+                f"{source} check {check_id!r} finding {index} is missing a text {field!r}"
+            )
+    if not isinstance(finding.get("severity"), str):
+        raise SnapshotError(
+            f"{source} check {check_id!r} finding {index} is missing a severity"
+        )
+
+
 def _validate_snapshot(data: object, source: str) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise SnapshotError(f"{source} does not contain a JSON object")
@@ -169,6 +221,8 @@ def _validate_snapshot(data: object, source: str) -> dict[str, Any]:
         findings = check.get("findings")
         if not isinstance(findings, list):
             raise SnapshotError(f"{source} check {check['id']!r} is missing a findings list")
+        for finding_index, finding in enumerate(findings):
+            _validate_finding(finding, source, check["id"], finding_index)
     return data
 
 
@@ -176,9 +230,21 @@ def load_snapshot(path: str | Path) -> dict[str, Any]:
     """Read and validate a JSON snapshot from disk."""
     source = Path(path)
     try:
-        text = source.read_text(encoding="utf-8")
+        size = source.stat().st_size
     except OSError as exc:
         raise SnapshotError(f"could not read {source}: {exc}") from exc
+    if size > MAX_SNAPSHOT_BYTES:
+        raise SnapshotError(
+            f"{source} is {size} bytes; the maximum supported report size is "
+            f"{MAX_SNAPSHOT_BYTES} bytes"
+        )
+    try:
+        # utf-8-sig accepts reports written by Windows tools with a BOM.
+        text = source.read_text(encoding="utf-8-sig")
+    except OSError as exc:
+        raise SnapshotError(f"could not read {source}: {exc}") from exc
+    except UnicodeDecodeError as exc:
+        raise SnapshotError(f"{source} is not valid UTF-8: {exc}") from exc
     try:
         data = json.loads(text)
     except json.JSONDecodeError as exc:

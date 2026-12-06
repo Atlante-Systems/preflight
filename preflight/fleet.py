@@ -6,18 +6,10 @@ import json
 from typing import Any
 
 from .constants import SCHEMA_VERSION
+from .formatting import SEVERITY_ROWS, clean_cell
 from .i18n import severity_label, t
-from .models import SEVERITY_ORDER, Severity
+from .models import Severity, severity_rank
 from .snapshot import generated_at_iso, overall_text, redact_snapshot
-
-SEVERITY_ROWS = ("CRITICAL", "WARNING", "INFO", "OK")
-
-
-def _severity_rank(value: object) -> int:
-    try:
-        return SEVERITY_ORDER[Severity(str(value))]
-    except (KeyError, ValueError):
-        return -1
 
 
 def _int(value: object) -> int:
@@ -40,7 +32,11 @@ def _snapshot_counts(snapshot: dict[str, Any]) -> dict[str, int]:
         return {severity: _int(summary.get(severity)) for severity in SEVERITY_ROWS}
     counts = {severity: 0 for severity in SEVERITY_ROWS}
     for check in snapshot.get("checks", []):
+        if not isinstance(check, dict):
+            continue
         for finding in check.get("findings", []):
+            if not isinstance(finding, dict):
+                continue
             severity = str(finding.get("severity", "INFO"))
             if severity in counts:
                 counts[severity] += 1
@@ -48,7 +44,8 @@ def _snapshot_counts(snapshot: dict[str, Any]) -> dict[str, int]:
 
 
 def _clean(text: object) -> str:
-    return str(text).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+    """Backwards-compatible alias for ``formatting.clean_cell``."""
+    return clean_cell(text)
 
 
 def build_fleet(snapshots: list[dict[str, Any]], *, redact: bool = True) -> dict[str, Any]:
@@ -58,6 +55,8 @@ def build_fleet(snapshots: list[dict[str, Any]], *, redact: bool = True) -> dict
 
     normalized: list[dict[str, Any]] = []
     for index, snapshot in enumerate(snapshots):
+        if not isinstance(snapshot, dict):
+            raise ValueError(t("fleet.invalid_report", index=index + 1))
         item = redact_snapshot(snapshot) if redact else snapshot
         if redact:
             item = dict(item)
@@ -92,7 +91,9 @@ def build_fleet(snapshots: list[dict[str, Any]], *, redact: bool = True) -> dict
         )
 
         for check in snapshot.get("checks", []):
-            check_id = str(check.get("id", "unknown"))
+            if not isinstance(check, dict):
+                continue
+            check_id = str(check.get("id") or "unknown")
             check_title = str(check.get("title", check_id))
             severity = str(check.get("severity", "INFO"))
             stat = check_stats.setdefault(
@@ -109,8 +110,15 @@ def build_fleet(snapshots: list[dict[str, Any]], *, redact: bool = True) -> dict
                 stat["severities"][severity] += 1
 
             for finding in check.get("findings", []):
+                if not isinstance(finding, dict):
+                    continue
                 title = str(finding.get("title", ""))
-                key = (check_id, title.lower())
+                stable = finding.get("key")
+                key = (
+                    (check_id, f"key:{stable}")
+                    if isinstance(stable, str) and stable
+                    else (check_id, title.lower())
+                )
                 entry = finding_stats.setdefault(
                     key,
                     {
@@ -123,7 +131,7 @@ def build_fleet(snapshots: list[dict[str, Any]], *, redact: bool = True) -> dict
                     },
                 )
                 entry["machines"].add(index)
-                if _severity_rank(finding.get("severity")) > _severity_rank(entry["severity"]):
+                if severity_rank(finding.get("severity")) > severity_rank(entry["severity"]):
                     entry["severity"] = str(finding.get("severity", "INFO"))
 
     findings = []
@@ -132,7 +140,7 @@ def build_fleet(snapshots: list[dict[str, Any]], *, redact: bool = True) -> dict
         findings.append(entry)
     findings.sort(
         key=lambda item: (
-            -_severity_rank(item["severity"]),
+            -severity_rank(item["severity"]),
             -_int(item["machines"]),
             str(item["check_id"]),
             str(item["title"]).lower(),
@@ -142,7 +150,7 @@ def build_fleet(snapshots: list[dict[str, Any]], *, redact: bool = True) -> dict
     overall = _overall(
         max(
             machine_overall_values,
-            key=_severity_rank,
+            key=severity_rank,
             default="INFO",
         )
     )

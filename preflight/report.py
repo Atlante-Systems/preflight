@@ -11,20 +11,22 @@ import html
 import io
 from typing import Any
 
+from .formatting import SEVERITY_ROWS, clean_cell
 from .i18n import get_language, severity_label, t
 from .models import CheckResult
 from .snapshot import build_snapshot, dump_snapshot
 
-SEVERITY_ROWS = ("CRITICAL", "WARNING", "INFO", "OK")
-
 
 def clean_text(text: object) -> str:
     """Keep text safe for Markdown tables and single report lines."""
-    return str(text).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+    return clean_cell(text)
 
 
 def _display_time(value: object) -> str:
-    return str(value).replace("T", " ").replace("Z", " UTC")
+    text = str(value)
+    if text.endswith("Z"):
+        text = text[:-1] + " UTC"
+    return text.replace("T", " ", 1)
 
 
 def _safe_url(value: object) -> str | None:
@@ -196,15 +198,15 @@ def render_csv(results: list[CheckResult], *, redact: bool = False) -> str:
     _csv_row(
         writer,
         [
-            "check_id",
-            "check_title",
-            "check_severity",
-            "finding_severity",
-            "finding_title",
-            "finding_detail",
-            "fix",
-            "fix_url",
-            "error",
+            t("csv.check_id"),
+            t("csv.check_title"),
+            t("csv.check_severity"),
+            t("csv.finding_severity"),
+            t("csv.finding_title"),
+            t("csv.finding_detail"),
+            t("csv.fix"),
+            t("csv.fix_url"),
+            t("csv.error"),
         ],
     )
     for check in snapshot["checks"]:

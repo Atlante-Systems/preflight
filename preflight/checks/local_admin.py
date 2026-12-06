@@ -9,6 +9,7 @@ import os
 from ..i18n import t
 from ..models import Finding, Severity
 from ..platform_utils import IS_LINUX, IS_MACOS, IS_WINDOWS, run_command
+from ._common import finding as _shared_finding
 
 TITLE = "Local admin rights"
 DESCRIPTION = "Checks whether the daily account is an administrator."
@@ -23,7 +24,7 @@ def _finding(
     severity: Severity,
     fix: str | None = None,
 ) -> Finding:
-    return Finding(title=title, detail=detail, severity=severity, fix=fix, fix_url=GUIDE)
+    return _shared_finding(title, detail, severity, fix, guide=GUIDE)
 
 
 def _windows_finding() -> Finding:

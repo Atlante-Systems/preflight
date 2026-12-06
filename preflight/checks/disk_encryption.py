@@ -2,11 +2,19 @@
 
 from __future__ import annotations
 
-import json
+from concurrent.futures import ThreadPoolExecutor
 
 from ..i18n import t
 from ..models import Finding, Severity
-from ..platform_utils import IS_LINUX, IS_MACOS, IS_WINDOWS, powershell, run_command
+from ..platform_utils import (
+    IS_LINUX,
+    IS_MACOS,
+    IS_WINDOWS,
+    json_rows,
+    powershell,
+    run_command,
+)
+from ._common import finding as _shared_finding
 
 TITLE = "Full-disk encryption"
 DESCRIPTION = "Checks whether the system disk is encrypted at rest."
@@ -40,26 +48,12 @@ def _finding(
     severity: Severity,
     fix: str | None = None,
 ) -> Finding:
-    return Finding(title=title, detail=detail, severity=severity, fix=fix, fix_url=GUIDE)
-
-
-def _json_rows(text: str) -> list[dict]:
-    if not text or text == "null":
-        return []
-    try:
-        data = json.loads(text)
-    except json.JSONDecodeError:
-        return []
-    if isinstance(data, dict):
-        return [data]
-    if isinstance(data, list):
-        return [row for row in data if isinstance(row, dict)]
-    return []
+    return _shared_finding(title, detail, severity, fix, guide=GUIDE)
 
 
 def _bitlocker_findings() -> list[Finding]:
     code, out, _ = powershell(PS_BITLOCKER, timeout=20)
-    rows = _json_rows(out) if code == 0 else []
+    rows = json_rows(out) if code == 0 else []
     findings: list[Finding] = []
 
     for row in rows:
@@ -99,7 +93,7 @@ def _bitlocker_findings() -> list[Finding]:
 
 def _cim_findings() -> list[Finding]:
     code, out, _ = powershell(PS_ENCRYPTABLE, timeout=20)
-    rows = _json_rows(out) if code == 0 else []
+    rows = json_rows(out) if code == 0 else []
     findings: list[Finding] = []
 
     for row in rows:
@@ -137,11 +131,15 @@ def _cim_findings() -> list[Finding]:
 
 
 def _windows_findings() -> list[Finding]:
-    findings = _bitlocker_findings()
-    if findings:
-        return findings
-
-    findings = _cim_findings()
+    # BitLocker cmdlets are slow and absent on some editions, while the CIM
+    # fallback is a separate slow call. Run both at once and prefer BitLocker.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        bitlocker = pool.submit(_bitlocker_findings)
+        cim = pool.submit(_cim_findings)
+        findings = bitlocker.result()
+        if findings:
+            return findings
+        findings = cim.result()
     if findings:
         return findings
 

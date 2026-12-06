@@ -5,7 +5,7 @@
 <h1 align="center">Preflight</h1>
 
 <p align="center">
-  A small, read-only health check for your computer.<br>
+  A small, read-only health check for any system.<br>
   One command. No account. No cloud. No internet.
 </p>
 
@@ -15,7 +15,7 @@
 
 **Preflight never connects to the internet.**
 
-There is no telemetry, no analytics, no account, no cloud, no automatic update check, and no upload of any kind. Everything runs on your machine using the operating system's own local data and Preflight's built-in support calendar.
+There is no telemetry, no analytics, no account, no cloud, no automatic update check, and no upload of any kind. Everything runs on your system using the operating system's own local data and Preflight's built-in support calendar.
 
 Preflight does not check for updates, contact GitHub, or download anything. You install updates yourself from the Releases page. If a future version adds an update button, it will be an explicit, opt-in action, never a background request.
 
@@ -35,20 +35,20 @@ Grab the latest build from **[Releases](https://github.com/Atlante-Systems/prefl
 
 | File | What it is |
 |---|---|
-| `Preflight-0.5.0-setup.exe` | Installer. Adds Start Menu and optional desktop shortcuts. Per-user install, no admin required. Built with NSIS. |
-| `preflight.exe` | Portable single file. Double-click it to open the desktop app. |
+| `Preflight-0.5.1-setup.exe` | Installer. Adds Start Menu and optional shortcuts. Per-user install, no admin required. Built with NSIS. |
+| `preflight.exe` | Portable single file. Double-click it to open the app. |
 
-Double-clicking either one opens the desktop app, where you can pick a language, run the checks, read the findings, and save an HTML or JSON report. The report stays on your machine.
+Double-clicking either one opens the app, where you can pick a language, run the checks, read the findings, and save an HTML or JSON report. The report stays on your system.
 
 ### Linux
 
 | File | What it is |
 |---|---|
-| `Preflight-v0.5.0-x86_64.AppImage` | Portable AppImage. |
+| `Preflight-v0.5.1-x86_64.AppImage` | Portable AppImage. |
 
 ```bash
-chmod +x Preflight-v0.5.0-x86_64.AppImage
-./Preflight-v0.5.0-x86_64.AppImage
+chmod +x Preflight-v0.5.1-x86_64.AppImage
+./Preflight-v0.5.1-x86_64.AppImage
 ```
 
 On Ubuntu 24.04 and newer you may need `sudo apt install libfuse2t64`, or run it with `--appimage-extract-and-run`.
@@ -69,7 +69,7 @@ Current releases are unsigned. Windows SmartScreen may warn because it cannot ve
 
 ## Why this exists
 
-Most people find out their laptop is in trouble when it is already too late: an unsupported OS, a failing disk, 40 startup apps, updates that have been pending for months. None of that is hard to check. It is just scattered across the system.
+Most people find out their system is in trouble when it is already too late: an unsupported OS, a failing disk, 40 startup apps, updates that have been pending for months. None of that is hard to check. It is just scattered across the operating system.
 
 Preflight puts it in one place, makes no changes, needs no account, and explains what each result means in plain English.
 
@@ -111,12 +111,13 @@ preflight check --skip router_defaults
 
 A clean report is not a guarantee. Keep backups, install security updates, and use a supported operating system.
 
-## Desktop app and languages
+## App and languages
 
-The default double-click experience is a Tkinter desktop app, not a local web page or a server. It shows the overall state, the checks, and each finding. Save the current results as HTML or JSON when you are done.
+The default double-click experience is a Tkinter graphical app, not a local web page or a server. It shows the overall state, the checks, and each finding. Save the current results as HTML or JSON when you are done.
 
-- The language selector switches between **English** and **Spanish** immediately.
+- The language selector switches between **English** and **Spanish**. If results are already on screen, Preflight re-runs the checks so every finding matches the new language.
 - Every finding, detail, fix, check title, and report label is translated.
+- Exported HTML and JSON reports redact the host and drive names by default. Clear the checkbox to keep them.
 - The app is still read-only and offline. It runs the same checks as the CLI.
 
 Language selection also works from the terminal. `--language en` and `--language es` are accepted by `check`, `baseline`, `diff`, `fleet`, `list`, and `gui`. Without a flag, Preflight follows the system language and falls back to English. `PREFLIGHT_LANG=es` sets the default for a session.
@@ -142,7 +143,7 @@ preflight check --fail-on critical
 
 `--fail-on` makes the process exit with code `1`, which is useful in scripts.
 
-## Share reports and compare machines
+## Share reports and compare systems
 
 Every report is written locally. Nothing is uploaded, and no account is needed.
 
@@ -154,7 +155,9 @@ preflight check --format json -o report.json
 preflight check --format csv -o report.csv
 ```
 
-The HTML report is self-contained and print-friendly, so it can be saved as a PDF from any browser. JSON is the format used for comparisons. CSV opens in a spreadsheet.
+The HTML report is self-contained and print-friendly, so it can be saved as a PDF from any browser. JSON is the format used for comparisons. CSV opens in a spreadsheet, and its column headers follow the selected language.
+
+Checks run concurrently by default. Set `PREFLIGHT_JOBS=1` to run them one at a time, which is useful when reading progress output or debugging a slow check.
 
 ### Baseline and diff
 
@@ -170,10 +173,10 @@ preflight diff preflight-baseline.json report.json -o changes.md
 
 ### Fleet summary
 
-Combine reports from several machines into one anonymised summary:
+Combine reports from several systems into one anonymised summary:
 
 ```bash
-preflight fleet office-pc.json laptop.json server.json -o fleet.md
+preflight fleet office-system.json home-system.json server.json -o fleet.md
 ```
 
 Fleet summaries always redact hostnames and common drive or mount labels. For a single report, add `--redact` to `check`, `baseline`, or `diff`.
@@ -218,7 +221,7 @@ winget install NSIS.NSIS
 makensis installer\preflight.nsi
 ```
 
-Output: `dist/Preflight-0.5.0-setup.exe`.
+Output: `dist/Preflight-0.5.1-setup.exe`.
 
 **Linux AppImage:** the release workflow builds one automatically. To do it locally, assemble `AppDir` as shown in `.github/workflows/release.yml`, then run `appimagetool AppDir Preflight-x86_64.AppImage`.
 
@@ -227,7 +230,7 @@ Output: `dist/Preflight-0.5.0-setup.exe`.
 ```markdown
 # Preflight report
 
-- **Host:** DESKTOP-EXAMPLE
+- **Host:** SYSTEM-EXAMPLE
 - **Platform:** Windows 11 (build 26100)
 - **Generated:** 2026-12-05 18:42 UTC
 - **Overall:** NEEDS ATTENTION
@@ -263,7 +266,7 @@ Output: `dist/Preflight-0.5.0-setup.exe`.
 - [x] **v0.2**: standalone `.exe` and AppImage, installer, icon, offline-first docs
 - [x] **v0.3**: broader checks, NSIS installer, fix guides for every new finding
 - [x] **v0.4**: HTML, JSON, and CSV reports, baseline diff, fleet summaries, redaction
-- [x] **v0.5**: desktop app, English and Spanish, plugin checks, docs site, contributor templates
+- [x] **v0.5**: graphical app, English and Spanish, plugin checks, docs site, contributor templates
 - [ ] **v1.0**: stable schema, signed builds, macOS parity
 
 See [ROADMAP.md](ROADMAP.md) for the full plan and exit criteria for each milestone. The documentation site source lives in [docs/](docs/), including the [check catalogue](docs/checks.md) and the [add-a-check walkthrough](docs/adding-a-check.md).

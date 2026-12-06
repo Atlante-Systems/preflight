@@ -200,5 +200,42 @@ def _load_checks() -> tuple[list[Check], list[str]]:
     return builtins + accepted, errors
 
 
-CHECKS, PLUGIN_ERRORS = _load_checks()
-BY_ID: dict[str, Check] = {check.check_id: check for check in CHECKS}
+_checks: list[Check] | None = None
+_by_id: dict[str, Check] = {}
+_plugin_errors: list[str] = []
+
+
+def _ensure_loaded() -> None:
+    global _checks, _by_id, _plugin_errors
+    if _checks is None:
+        _checks, _plugin_errors = _load_checks()
+        _by_id = {check.check_id: check for check in _checks}
+
+
+def get_checks() -> list[Check]:
+    """Return built-in and plugin checks, loading them on first use."""
+    _ensure_loaded()
+    return list(_checks or [])
+
+
+def get_by_id() -> dict[str, Check]:
+    """Return the check index, loading checks on first use."""
+    _ensure_loaded()
+    return dict(_by_id)
+
+
+def get_plugin_errors() -> list[str]:
+    """Return plugin discovery errors, loading checks on first use."""
+    _ensure_loaded()
+    return list(_plugin_errors)
+
+
+def __getattr__(name: str) -> object:
+    """Keep the historic ``CHECKS``/``BY_ID``/``PLUGIN_ERRORS`` names lazy."""
+    if name == "CHECKS":
+        return get_checks()
+    if name == "BY_ID":
+        return get_by_id()
+    if name == "PLUGIN_ERRORS":
+        return get_plugin_errors()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -26,10 +26,10 @@ Pick one and configure it:
 - **Timeshift** for system snapshots on Linux Mint and Ubuntu.
 - **deja-dup** for simple file backups on GNOME.
 - **restic** or **borg** for encrypted, scriptable backups.
-- **Back In Time** for a desktop-friendly snapshot tool.
+- **Back In Time** for a simple graphical snapshot tool.
 
 Run one backup and restore a test file. Keep the backup destination offline or
-on a different machine, not on the same disk.
+on a different system, not on the same disk.
 
 ## macOS
 

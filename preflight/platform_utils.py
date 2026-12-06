@@ -6,6 +6,7 @@ timeout so a broken tool can never hang the whole report.
 
 from __future__ import annotations
 
+import json
 import platform
 import subprocess
 import sys
@@ -51,6 +52,8 @@ def run_command(args: list[str], timeout: int = 15) -> tuple[int, str, str]:
             args,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             check=False,
             creationflags=subprocess.CREATE_NO_WINDOW if IS_WINDOWS else 0,
@@ -66,10 +69,33 @@ def run_command(args: list[str], timeout: int = 15) -> tuple[int, str, str]:
 
 def powershell(script: str, timeout: int = 15) -> tuple[int, str, str]:
     """Run a read-only PowerShell expression on Windows."""
+    # Make non-ASCII paths and device names decode consistently.
+    prologue = "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; "
     return run_command(
-        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", prologue + script],
         timeout=timeout,
     )
+
+
+def json_rows(text: str) -> list[dict]:
+    """Parse a PowerShell ``ConvertTo-Json`` result into a list of objects."""
+    if not text or text == "null":
+        return []
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return []
+    if isinstance(data, dict):
+        return [data]
+    if isinstance(data, list):
+        return [row for row in data if isinstance(row, dict)]
+    return []
+
+
+def powershell_json(script: str, timeout: int = 20) -> list[dict]:
+    """Run a read-only PowerShell query and return its JSON rows."""
+    code, out, _ = powershell(script, timeout=timeout)
+    return json_rows(out) if code == 0 else []
 
 
 @lru_cache(maxsize=1)

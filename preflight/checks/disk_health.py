@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-import json
+import ctypes
 import shutil
 import string
 from dataclasses import dataclass
 
 from ..i18n import t
 from ..models import Finding, Severity
-from ..platform_utils import IS_LINUX, IS_WINDOWS, run_command
+from ..platform_utils import IS_LINUX, IS_WINDOWS, powershell_json, run_command
 
 TITLE = "Disk health"
 DESCRIPTION = "Looks for SMART failures and dangerously low free space."
@@ -78,9 +78,19 @@ def _space_findings(disks: list[DiskUsage]) -> list[Finding]:
 
 
 def _windows_disks() -> list[DiskUsage]:
+    """List local fixed/removable drives without probing every letter."""
+    if not IS_WINDOWS:
+        return []
+    kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+    mask = kernel32.GetLogicalDrives()
     disks: list[DiskUsage] = []
-    for letter in string.ascii_uppercase:
+    for index, letter in enumerate(string.ascii_uppercase):
+        if not mask & (1 << index):
+            continue
         mount = f"{letter}:\\"
+        # Skip network, optical, and unavailable drives: probing them can stall.
+        if kernel32.GetDriveTypeW(mount) in {0, 1, 4, 5}:
+            continue
         try:
             usage = shutil.disk_usage(mount)
         except OSError:
@@ -131,28 +141,11 @@ def _linux_disks() -> list[DiskUsage]:
     return disks
 
 
-def _powershell_json(script: str) -> list[dict]:
-    """Run a read-only PowerShell query and return its JSON rows."""
-    code, out, _ = run_command(
-        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
-        timeout=20,
-    )
-    if code != 0 or not out or out == "null":
-        return []
-    try:
-        data = json.loads(out)
-    except json.JSONDecodeError:
-        return []
-    if isinstance(data, dict):
-        return [data]
-    if isinstance(data, list):
-        return [row for row in data if isinstance(row, dict)]
-    return []
-
-
 def _smart_findings_windows() -> list[Finding]:
     # Get-PhysicalDisk works without admin on most Windows 11 machines.
-    rows = _powershell_json("Get-PhysicalDisk | Select-Object FriendlyName,HealthStatus | ConvertTo-Json -Compress")
+    rows = powershell_json(
+        "Get-PhysicalDisk | Select-Object FriendlyName,HealthStatus | ConvertTo-Json -Compress"
+    )
     if rows:
         findings: list[Finding] = []
         for row in rows:
@@ -179,7 +172,7 @@ def _smart_findings_windows() -> list[Finding]:
         return findings
 
     # Fallback: WMI failure prediction (needs admin on some systems).
-    rows = _powershell_json(
+    rows = powershell_json(
         "Get-CimInstance -Namespace root\\wmi -ClassName MSStorageDriver_FailurePredictStatus "
         "| Select-Object InstanceName,PredictFailure,Reason | ConvertTo-Json -Compress"
     )
@@ -211,8 +204,7 @@ def _smart_findings_windows() -> list[Finding]:
 
 
 def _smart_findings_linux() -> list[Finding]:
-    code, _, _ = run_command(["sh", "-c", "command -v smartctl"], timeout=5)
-    if code != 0:
+    if shutil.which("smartctl") is None:
         return [
             Finding(
                 title=t("disk.smart.missing_title"),

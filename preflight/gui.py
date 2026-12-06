@@ -1,4 +1,4 @@
-"""Tkinter desktop interface for Preflight.
+"""Tkinter graphical interface for Preflight.
 
 The GUI is a thin, standard-library front end: it runs the same checks as the
 CLI, shows the findings, and exports the same HTML or JSON reports. It never
@@ -6,20 +6,23 @@ opens a network connection and never writes outside the file the user picks.
 
 Importing this module does not import ``tkinter``. That keeps the CLI usable on
 minimal Linux installs that ship Python without Tk, and lets the GUI helper
-functions be tested on machines without a display.
+functions be tested on systems without a display.
 """
 
 from __future__ import annotations
 
 import queue
 import threading
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable
 
 from . import i18n
 from .models import CheckResult, Finding, Severity
-from .registry import BY_ID, CHECKS, Check
+from .platform_utils import hostname
+from .registry import Check, get_checks
 from .report import render_html, render_json
+from .runner import run_checks
 from .snapshot import overall_severity, overall_text
 
 LANGUAGE_CHOICES = ("en", "es")
@@ -31,21 +34,7 @@ def collect_results(checks: Iterable[Check] | None = None) -> list[CheckResult]:
     A failing check becomes a warning result instead of aborting the run, which
     matches the CLI and keeps one broken plugin from hiding every other result.
     """
-    results: list[CheckResult] = []
-    for check in CHECKS if checks is None else checks:
-        try:
-            findings = check.run()
-            results.append(CheckResult(check.check_id, check.title, findings))
-        except Exception as exc:  # a broken check must not break the GUI
-            results.append(
-                CheckResult(
-                    check.check_id,
-                    check.title,
-                    [],
-                    error=f"{type(exc).__name__}: {exc}",
-                )
-            )
-    return results
+    return run_checks(get_checks() if checks is None else checks)
 
 
 def overall_label(results: list[CheckResult]) -> str:
@@ -87,11 +76,21 @@ def finding_rows(results: list[CheckResult]) -> list[tuple[str, str, str, str]]:
     return rows
 
 
-def export_report(results: list[CheckResult], fmt: str) -> str:
+def export_report(results: list[CheckResult], fmt: str, *, redact: bool = False) -> str:
     """Return a ready-to-write report, defaulting to HTML."""
     if fmt == "json":
-        return render_json(results)
-    return render_html(results)
+        return render_json(results, redact=redact)
+    return render_html(results, redact=redact)
+
+
+def default_filename(fmt: str) -> str:
+    """A privacy-conscious default name for an exported report."""
+    machine = "".join(
+        character if character.isalnum() or character in "-_" else "-"
+        for character in hostname()
+    ).strip("-") or "machine"
+    stamp = datetime.now().strftime("%Y-%m-%d")
+    return f"preflight-{machine}-{stamp}.{'json' if fmt == 'json' else 'html'}"
 
 
 def write_report(text: str, path: str | Path) -> Path:
@@ -228,6 +227,9 @@ class PreflightGUI:
         self.save_html_button.pack(side="left")
         self.save_json_button = ttk.Button(footer, command=lambda: self.save("json"))
         self.save_json_button.pack(side="left", padx=(8, 0))
+        self.redact_var = tk.BooleanVar(value=True)
+        self.redact_check = ttk.Checkbutton(footer, variable=self.redact_var)
+        self.redact_check.pack(side="left", padx=(16, 0))
 
         for severity, colour in (
             ("CRITICAL", "#b42318"),
@@ -240,15 +242,21 @@ class PreflightGUI:
     # -- language ---------------------------------------------------------
 
     def _on_language(self, _event: object = None) -> None:
+        if self._running:
+            # Findings are produced in the language active while the check ran.
+            # Refuse a switch mid-run so one report cannot mix languages.
+            current = i18n.get_language()
+            self.language_box.current(
+                LANGUAGE_CHOICES.index(current) if current in LANGUAGE_CHOICES else 0
+            )
+            self.status_label.configure(text=i18n.t("gui.run_in_progress"))
+            return
         code = LANGUAGE_CHOICES[self.language_box.current()]
         i18n.set_language(code)
         self.apply_language()
-        if self.results and not self._running:
-            # Findings are produced in the language that was active while the
-            # check ran, so re-run them to translate the whole report.
+        if self.results:
+            # Findings were produced in the previous language, so re-run them.
             self.start_run()
-        elif self.results:
-            self.status_label.configure(text=i18n.t("gui.language_changed"))
 
     def apply_language(self) -> None:
         """Refresh every piece of chrome after a language change."""
@@ -261,6 +269,7 @@ class PreflightGUI:
         self.detail_title.configure(text=i18n.t("gui.details"))
         self.save_html_button.configure(text=i18n.t("gui.save_html"))
         self.save_json_button.configure(text=i18n.t("gui.save_json"))
+        self.redact_check.configure(text=i18n.t("gui.redact"))
         self.tree.heading("#0", text=i18n.t("gui.check"))
         self.tree.heading("severity", text=i18n.t("gui.severity"))
         if self.results:
@@ -283,27 +292,19 @@ class PreflightGUI:
         self._set_detail("")
         self.status_label.configure(text=i18n.t("gui.running"))
         self.run_button.state(["disabled"])
+        self.language_box.configure(state="disabled")
         self.progress.start(12)
         threading.Thread(target=self._worker, daemon=True).start()
         self.root.after(100, self._poll)
 
     def _worker(self) -> None:
-        results: list[CheckResult] = []
-        total = len(CHECKS)
-        for index, check in enumerate(CHECKS, start=1):
-            self._queue.put(("progress", index, total))
-            try:
-                findings = check.run()
-                results.append(CheckResult(check.check_id, check.title, findings))
-            except Exception as exc:
-                results.append(
-                    CheckResult(
-                        check.check_id,
-                        check.title,
-                        [],
-                        error=f"{type(exc).__name__}: {exc}",
-                    )
-                )
+        checks = get_checks()
+        total = len(checks)
+
+        def progress(current: int, _total: int, _check: Check) -> None:
+            self._queue.put(("progress", current, total))
+
+        results = run_checks(checks, on_progress=progress)
         self._queue.put(("done", results))
 
     def _poll(self) -> None:
@@ -325,6 +326,7 @@ class PreflightGUI:
     def _finish(self, results: list[CheckResult]) -> None:
         self.progress.stop()
         self.run_button.state(["!disabled"])
+        self.language_box.configure(state="readonly")
         self._running = False
         self.results = results
         self.status_label.configure(text=i18n.t("gui.done"))
@@ -404,12 +406,16 @@ class PreflightGUI:
         path = filedialog.asksaveasfilename(
             title=title,
             defaultextension=extension,
+            initialfile=default_filename(fmt),
             filetypes=filetypes,
         )
         if not path:
             return
         try:
-            destination = write_report(export_report(self.results, fmt), path)
+            destination = write_report(
+                export_report(self.results, fmt, redact=self.redact_var.get()),
+                path,
+            )
         except OSError as exc:
             self.status_label.configure(text=i18n.t("gui.export_failed", error=exc))
             return
@@ -417,7 +423,7 @@ class PreflightGUI:
 
 
 def run_gui(language: str | None = None) -> int:
-    """Open the desktop window and return a process exit code."""
+    """Open the app window and return a process exit code."""
     i18n.set_language(language or i18n.system_language())
     try:
         import tkinter as tk
