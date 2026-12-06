@@ -88,7 +88,7 @@ Preflight puts it in one place, makes no changes, needs no account, and explains
 | `password_manager` | Password manager | Whether a dedicated password manager is installed |
 | `router_defaults` | Router defaults | Gateway address and a manual factory-password reminder, with no probing |
 
-Every finding has a severity (`OK`, `INFO`, `WARNING`, `CRITICAL`) and, where useful, a plain-English fix. For guidance on what a result means and how to fix it, see **[docs/guides](docs/guides/)**.
+Every finding has a severity (`OK`, `INFO`, `WARNING`, `CRITICAL`) and, where useful, a plain-English fix. For guidance on what a result means and how to fix it, see **[docs/guides](docs/guides/)** or the hosted documentation at **<https://atlante-systems.github.io/preflight/>**.
 
 ## When a result looks wrong
 
