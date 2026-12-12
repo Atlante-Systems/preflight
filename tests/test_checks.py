@@ -2,7 +2,8 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import mock_open, patch
 
 from preflight.checks import disk_health, os_support
 from preflight.models import Severity
@@ -33,6 +34,18 @@ class OsSupportTests(unittest.TestCase):
 
 
 class WindowsSmartTests(unittest.TestCase):
+    def test_linux_smart_failure_with_zero_exit_is_critical(self):
+        responses = [
+            (0, "/dev/sda -d ata\n", ""),
+            (0, "", "SMART overall-health self-assessment test result: FAILED"),
+        ]
+        with patch.object(disk_health.shutil, "which", return_value="/usr/sbin/smartctl"), patch.object(
+            disk_health, "run_command", side_effect=responses
+        ):
+            findings = disk_health._smart_findings_linux()
+        self.assertTrue(findings)
+        self.assertEqual(findings[0].severity, Severity.CRITICAL)
+
     def test_physical_disk_json_is_parsed(self):
         sample = '[{"FriendlyName":"Samsung SSD","HealthStatus":"Healthy"}]'
         with patch.object(
@@ -52,6 +65,21 @@ class WindowsSmartTests(unittest.TestCase):
 
 
 class DiskSpaceTests(unittest.TestCase):
+    def test_linux_disks_keep_equal_sized_devices(self):
+        mounts = (
+            "/dev/sda1 /mnt/one ext4 rw 0 0\n"
+            "/dev/sdb1 /mnt/two ext4 rw 0 0\n"
+        )
+        usage = SimpleNamespace(total=100 * 1024**3, free=50 * 1024**3)
+        with patch("builtins.open", mock_open(read_data=mounts)), patch.object(
+            disk_health.shutil, "disk_usage", return_value=usage
+        ):
+            disks = disk_health._linux_disks()
+        self.assertEqual(
+            {disk.mount for disk in disks},
+            {"/mnt/one", "/mnt/two"},
+        )
+
     def test_low_space_is_a_warning(self):
         disk = disk_health.DiskUsage(mount="C:\\", total_gb=100, free_gb=8)
         findings = disk_health._space_findings([disk])

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from preflight.cli import _parse_ids, _select_checks, main
+from preflight.cli import _parse_ids, _select_checks, _write_output, main
 
 
 class SelectionTests(unittest.TestCase):
@@ -22,6 +22,14 @@ class SelectionTests(unittest.TestCase):
 
 
 class CommandTests(unittest.TestCase):
+    def test_output_error_is_readable_and_not_a_traceback(self):
+        stderr = io.StringIO()
+        with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stderr(stderr):
+            success = _write_output("report", directory)
+        self.assertFalse(success)
+        self.assertIn("could not write", stderr.getvalue())
+        self.assertNotIn("Traceback", stderr.getvalue())
+
     def test_list_command(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):

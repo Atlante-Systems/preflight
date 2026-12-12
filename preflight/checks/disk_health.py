@@ -18,6 +18,13 @@ LOW_FREE_GB = 15
 CRITICAL_FREE_GB = 5
 LOW_FREE_PERCENT = 10
 CRITICAL_FREE_PERCENT = 5
+SMART_FAILURE_MARKERS = (
+    "failed!",
+    "failed",
+    "failure",
+    "failing",
+    "not passed",
+)
 
 
 @dataclass(frozen=True)
@@ -107,7 +114,7 @@ def _windows_disks() -> list[DiskUsage]:
 
 def _linux_disks() -> list[DiskUsage]:
     disks: list[DiskUsage] = []
-    seen: set[tuple[int, int]] = set()
+    seen: set[str] = set()
     try:
         with open("/proc/mounts", encoding="utf-8") as handle:
             mounts = handle.readlines()
@@ -127,7 +134,7 @@ def _linux_disks() -> list[DiskUsage]:
             usage = shutil.disk_usage(mountpoint)
         except OSError:
             continue
-        identity = (usage.total, usage.free)  # cheap dedupe for bind mounts
+        identity = device
         if identity in seen:
             continue
         seen.add(identity)
@@ -237,6 +244,15 @@ def _smart_findings_linux() -> list[Finding]:
                     title=t("disk.smart.passed_title", device=device),
                     detail=t("disk.smart.passed_detail"),
                     severity=Severity.OK,
+                )
+            )
+        elif any(marker in text for marker in SMART_FAILURE_MARKERS):
+            findings.append(
+                Finding(
+                    title=t("disk.smart.title", name=device, status="FAILED"),
+                    detail=t("disk.smart.unhealthy_detail", name=device, status=h_out.strip() or h_err.strip() or "FAILED"),
+                    severity=Severity.CRITICAL,
+                    fix=t("disk.smart.fix"),
                 )
             )
         elif h_code == 0:
