@@ -35,7 +35,7 @@ Grab the latest build from **[Releases](https://github.com/Atlante-Systems/prefl
 
 | File | What it is |
 |---|---|
-| `Preflight-0.5.1-setup.exe` | Installer. Adds Start Menu and optional shortcuts. Per-user install, no admin required. Built with NSIS. |
+| `Preflight-0.5.2-setup.exe` | Installer. Adds Start Menu and optional shortcuts. Per-user install, no admin required. Built with NSIS. |
 | `preflight.exe` | Portable single file. Double-click it to open the app. |
 
 Double-clicking either one opens the app, where you can pick a language, run the checks, read the findings, and save an HTML or JSON report. The report stays on your system.
@@ -44,11 +44,11 @@ Double-clicking either one opens the app, where you can pick a language, run the
 
 | File | What it is |
 |---|---|
-| `Preflight-v0.5.1-x86_64.AppImage` | Portable AppImage. |
+| `Preflight-v0.5.2-x86_64.AppImage` | Portable AppImage. |
 
 ```bash
-chmod +x Preflight-v0.5.1-x86_64.AppImage
-./Preflight-v0.5.1-x86_64.AppImage
+chmod +x Preflight-v0.5.2-x86_64.AppImage
+./Preflight-v0.5.2-x86_64.AppImage
 ```
 
 On Ubuntu 24.04 and newer you may need `sudo apt install libfuse2t64`, or run it with `--appimage-extract-and-run`.
@@ -181,6 +181,17 @@ preflight fleet office-system.json home-system.json server.json -o fleet.md
 
 Fleet summaries always redact hostnames and common drive or mount labels. For a single report, add `--redact` to `check`, `baseline`, or `diff`.
 
+### Disk usage
+
+Find the largest files and folders on a drive:
+
+```bash
+preflight disk-usage --top 50 C:\
+preflight disk-usage --top 100 /home --format json -o disk-usage.json
+```
+
+The scan runs in the background (in the GUI) and skips symlinks, junctions, pseudo-filesystems, and unreadable paths. Results are ordered from largest to smallest, showing size, type (file or folder), and full path.
+
 ## Run from source
 
 You need Python 3.10 or newer. Preflight has **zero runtime dependencies**.
@@ -221,7 +232,7 @@ winget install NSIS.NSIS
 makensis installer\preflight.nsi
 ```
 
-Output: `dist/Preflight-0.5.1-setup.exe`.
+Output: `dist/Preflight-0.5.2-setup.exe`.
 
 **Linux AppImage:** the release workflow builds one automatically. To do it locally, assemble `AppDir` as shown in `.github/workflows/release.yml`, then run `appimagetool AppDir Preflight-x86_64.AppImage`.
 

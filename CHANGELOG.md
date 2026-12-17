@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here.
 
+## [0.5.2] - 2026-12-07
+
+Disk usage scanning: find the largest files and folders on any drive.
+
+- New `preflight disk-usage` CLI command: list the top 10, 50, or 100 largest files and folders, with JSON, Markdown, and plain-text output
+- New "Scan disk usage" button in the GUI with a path picker and top-N selector
+- Disk scans run in the background with progress and cancel, never blocking the health check run
+- Skips symlinks, junctions, pseudo-filesystems, and unreadable paths
+- Merged Spanish translation for the browser extensions fix guide (thanks to Pau Gómez)
+
 ## [0.5.1] - 2026-12-06
 
 Faster checks, sturdier reports, and a more consistent language experience.

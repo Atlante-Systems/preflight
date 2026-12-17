@@ -250,6 +250,20 @@ class PreflightGUI:
         self.disk_top_label = ttk.Label(disk_toolbar, text=i18n.t("gui.disk_usage_top"))
         self.disk_top_label.pack(side="left", padx=(0, 16))
 
+        self.disk_path_var = tk.StringVar(value="")
+        self.disk_path_entry = ttk.Entry(
+            disk_toolbar,
+            textvariable=self.disk_path_var,
+            width=40,
+        )
+        self.disk_path_entry.pack(side="left", padx=(0, 4))
+        self.disk_browse_button = ttk.Button(
+            disk_toolbar,
+            text=i18n.t("gui.disk_usage_browse"),
+            command=self._browse_disk_path,
+        )
+        self.disk_browse_button.pack(side="left", padx=(0, 16))
+
         self.disk_cancel_button = ttk.Button(
             disk_toolbar, command=self.cancel_disk_scan, state="disabled"
         )
@@ -408,7 +422,10 @@ class PreflightGUI:
     def start_disk_scan(self) -> None:
         if self._running or self._disk_scanner is not None:
             return
-        root_path = os.path.abspath(os.sep) if os.name == "nt" else os.path.abspath(os.sep)
+        root_path = self.disk_path_var.get().strip()
+        if not root_path:
+            root_path = os.path.abspath(os.sep) if os.name == "nt" else os.path.abspath(os.sep)
+        root_path = os.path.abspath(root_path)
         try:
             top_n = int(self.disk_top_var.get())
         except ValueError:
@@ -432,6 +449,17 @@ class PreflightGUI:
             return
         self._disk_scanner.cancel()
         self.disk_cancel_button.state(["disabled"])
+
+    def _browse_disk_path(self) -> None:
+        from tkinter import filedialog
+
+        initial = self.disk_path_var.get().strip() or None
+        path = filedialog.askdirectory(
+            title=i18n.t("gui.disk_usage_browse"),
+            initialdir=initial if initial and os.path.isdir(initial) else None,
+        )
+        if path:
+            self.disk_path_var.set(path)
 
     def _disk_worker(self) -> None:
         scanner = self._disk_scanner

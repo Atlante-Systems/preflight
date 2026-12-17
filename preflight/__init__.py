@@ -1,4 +1,4 @@
 """Preflight: read-only system health checks with shareable reports."""
 
-__version__ = "0.5.1"
+__version__ = "0.5.2"
 __author__ = "Atlante Systems"

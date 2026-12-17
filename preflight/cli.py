@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -10,6 +11,7 @@ from typing import Any
 
 from . import __version__, i18n
 from .diff import build_diff, render_diff
+from .disk_usage import DiskUsageScanner, DiskEntry
 from .fleet import build_fleet, render_fleet
 from .models import CheckResult, Severity
 from .registry import Check, get_by_id, get_checks, get_plugin_errors
@@ -183,6 +185,32 @@ def build_parser() -> argparse.ArgumentParser:
         help=i18n.t("cli.gui_help"),
         parents=[language],
     )
+
+    disk_usage = subparsers.add_parser(
+        "disk-usage",
+        help=i18n.t("cli.disk_usage_help"),
+        parents=[language],
+    )
+    disk_usage.add_argument(
+        "--top",
+        metavar="N",
+        type=int,
+        choices=(10, 50, 100),
+        default=100,
+        help=i18n.t("cli.disk_usage_top_help"),
+    )
+    disk_usage.add_argument(
+        "path",
+        metavar="PATH",
+        nargs="?",
+        default=None,
+        help=i18n.t("cli.disk_usage_path_help"),
+    )
+    add_report_arguments(
+        disk_usage,
+        formats=TEXT_FORMATS,
+        allow_redact=False,
+    )
     return parser
 
 
@@ -276,6 +304,56 @@ def _render_results(results: list[CheckResult], fmt: str, *, redact: bool) -> st
     if fmt == "html":
         return render_html(results, redact=redact)
     return render_markdown(results, redact=redact)
+
+
+def _render_disk_usage(
+    results: list[DiskEntry],
+    scanner: DiskUsageScanner,
+    fmt: str,
+) -> str:
+    """Render disk usage results as a report."""
+    if fmt == "json":
+        entries = [
+            {
+                "rank": entry.rank,
+                "size_bytes": entry.size_bytes,
+                "size": entry.size_human(),
+                "type": entry.entry_type,
+                "path": entry.path,
+            }
+            for entry in results
+        ]
+        import json
+
+        return json.dumps(
+            {
+                "scanned": scanner._scanned,
+                "skipped": scanner._skipped,
+                "entries": entries,
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
+
+    lines = [
+        i18n.t("cli.disk_usage_title"),
+        "",
+        f"{i18n.t('cli.disk_usage_scanned')}: {scanner._scanned}",
+        f"{i18n.t('cli.disk_usage_skipped')}: {scanner._skipped}",
+        "",
+    ]
+
+    header = f"{'#':>4}  {'Size':>10}  {'Type':<8}  Path"
+    lines.append(header)
+    lines.append("-" * len(header))
+
+    for entry in results:
+        lines.append(
+            f"{entry.rank:>4}  {entry.size_human():>10}  "
+            f"{entry.entry_type:<8}  {entry.path}"
+        )
+
+    return "\n".join(lines)
 
 
 def _write_output(text: str, output: str | None) -> bool:
@@ -387,6 +465,25 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {check.check_id:<20} {check.title}")
             print(f"  {'':<20} {check.description}")
         return 0
+
+    if args.command == "disk-usage":
+        root = args.path
+        if root is None:
+            root = os.path.abspath(os.sep) if os.name == "nt" else os.path.abspath(os.sep)
+        top_n = args.top if args.top in (10, 50, 100) else 100
+
+        try:
+            scanner = DiskUsageScanner(root, top_n=top_n)
+            results = scanner.scan()
+        except OSError as exc:
+            print(
+                i18n.t("cli.prefix", message=i18n.t("cli.disk_usage_failed", error=exc)),
+                file=sys.stderr,
+            )
+            return 2
+
+        report = _render_disk_usage(results, scanner, args.format)
+        return 0 if _write_output(report, args.output) else 2
 
     if args.command in {"check", "baseline"}:
         selected = _selected_or_none(args.only, args.skip)
