@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here.
 
+## [0.5.5] - 2026-12-17
+
+Fix startup load accuracy for disabled items.
+
+- Windows startup check now reads the correct registry location
+  (`Explorer\\StartupApproved`) and correctly interprets the state byte
+  (0x03 = Disabled, 0x02 = Enabled)
+- Each startup entry is tracked by its registry origin so disabled
+  filtering only removes the matching entry, not every entry sharing a name
+- Both the user and common Startup folders are scanned
+- Disabled startup items are no longer counted as auto-starting
+
 ## [0.5.4] - 2026-12-17
 
 Fix startup load count to exclude disabled items.

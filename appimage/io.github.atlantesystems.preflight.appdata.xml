@@ -42,6 +42,11 @@
   </developer>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.5" date="2026-12-17">
+      <description>
+        <p>Fixes startup load accuracy: disabled items are no longer counted as auto-starting.</p>
+      </description>
+    </release>
     <release version="0.5.4" date="2026-12-17">
       <description>
         <p>Fixes the startup load count so items disabled in Task Manager or Settings are no longer counted.</p>
