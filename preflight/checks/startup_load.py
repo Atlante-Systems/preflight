@@ -98,9 +98,9 @@ def _windows_startup_approved_disabled() -> set[str]:
                                         value_index += 1
                                     except OSError:
                                         break
-                                        # First byte: 0x02 means disabled by Task Manager / Settings.
-                                        if isinstance(value_data, bytes) and len(value_data) > 0 and value_data[0] == 0x02:
-                                            disabled.add(value_name)
+                                    # First byte: 0x02 means disabled by Task Manager / Settings.
+                                    if isinstance(value_data, bytes) and len(value_data) > 0 and value_data[0] == 0x02:
+                                        disabled.add(value_name)
                         except OSError:
                             continue
         except OSError:
