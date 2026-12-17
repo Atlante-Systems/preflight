@@ -1,3 +1,5 @@
+[Español](backup-status.es.md)
+
 # Backup status
 
 **What Preflight checks:** whether backup software is configured. It does not

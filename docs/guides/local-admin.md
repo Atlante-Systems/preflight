@@ -1,3 +1,5 @@
+[Español](local-admin.es.md)
+
 # Local admin rights
 
 **What Preflight checks:** whether the account you use every day is a local

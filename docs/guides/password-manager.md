@@ -1,3 +1,5 @@
+[Español](password-manager.es.md)
+
 # Password manager
 
 **What Preflight checks:** whether a dedicated password manager is installed. It

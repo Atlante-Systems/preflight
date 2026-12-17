@@ -1,3 +1,5 @@
+[Español](disk-encryption.es.md)
+
 # Full-disk encryption
 
 **What Preflight checks:** whether the system disk is encrypted at rest. It only

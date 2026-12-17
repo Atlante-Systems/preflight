@@ -1,3 +1,5 @@
+[Español](router-defaults.es.md)
+
 # Router defaults
 
 **What Preflight checks:** the default gateway address. It does **not** connect to
