@@ -1,3 +1,5 @@
+[Español](browser-extensions.es.md)
+
 # Browser extensions
 
 **What Preflight checks:** the extensions installed in Chrome, Edge, Brave,

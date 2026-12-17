@@ -278,14 +278,22 @@ def _render_results(results: list[CheckResult], fmt: str, *, redact: bool) -> st
     return render_markdown(results, redact=redact)
 
 
-def _write_output(text: str, output: str | None) -> None:
+def _write_output(text: str, output: str | None) -> bool:
     if not output:
         print(text)
-        return
+        return True
     destination = Path(output).expanduser()
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(text, encoding="utf-8")
+    try:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(text, encoding="utf-8")
+    except OSError as exc:
+        print(
+            i18n.t("cli.prefix", message=i18n.t("cli.write_failed", path=destination, error=exc)),
+            file=sys.stderr,
+        )
+        return False
     print(i18n.t("cli.wrote", path=destination))
+    return True
 
 
 def _load_reports(paths: list[str]) -> list[dict[str, Any]]:
@@ -389,11 +397,11 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.command == "baseline":
             snapshot = build_snapshot(results, redact=args.redact)
-            _write_output(dump_snapshot(snapshot), args.output)
-            return 0
+            return 0 if _write_output(dump_snapshot(snapshot), args.output) else 2
 
         report = _render_results(results, args.format, redact=args.redact)
-        _write_output(report, args.output)
+        if not _write_output(report, args.output):
+            return 2
         return _exit_code(results, args.fail_on)
 
     try:
@@ -407,5 +415,4 @@ def main(argv: list[str] | None = None) -> int:
         print(i18n.t("cli.prefix", message=str(exc)), file=sys.stderr)
         return 2
 
-    _write_output(report, args.output)
-    return 0
+    return 0 if _write_output(report, args.output) else 2
