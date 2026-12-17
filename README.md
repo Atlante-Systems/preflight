@@ -35,7 +35,7 @@ Grab the latest build from **[Releases](https://github.com/Atlante-Systems/prefl
 
 | File | What it is |
 |---|---|
-| `Preflight-0.5.2-setup.exe` | Installer. Adds Start Menu and optional shortcuts. Per-user install, no admin required. Built with NSIS. |
+| `Preflight-0.5.3-setup.exe` | Installer. Adds Start Menu and optional shortcuts. Per-user install, no admin required. Built with NSIS. |
 | `preflight.exe` | Portable single file. Double-click it to open the app. |
 
 Double-clicking either one opens the app, where you can pick a language, run the checks, read the findings, and save an HTML or JSON report. The report stays on your system.
@@ -44,11 +44,11 @@ Double-clicking either one opens the app, where you can pick a language, run the
 
 | File | What it is |
 |---|---|
-| `Preflight-v0.5.2-x86_64.AppImage` | Portable AppImage. |
+| `Preflight-v0.5.3-x86_64.AppImage` | Portable AppImage. |
 
 ```bash
-chmod +x Preflight-v0.5.2-x86_64.AppImage
-./Preflight-v0.5.2-x86_64.AppImage
+chmod +x Preflight-v0.5.3-x86_64.AppImage
+./Preflight-v0.5.3-x86_64.AppImage
 ```
 
 On Ubuntu 24.04 and newer you may need `sudo apt install libfuse2t64`, or run it with `--appimage-extract-and-run`.
@@ -232,7 +232,7 @@ winget install NSIS.NSIS
 makensis installer\preflight.nsi
 ```
 
-Output: `dist/Preflight-0.5.2-setup.exe`.
+Output: `dist/Preflight-0.5.3-setup.exe`.
 
 **Linux AppImage:** the release workflow builds one automatically. To do it locally, assemble `AppDir` as shown in `.github/workflows/release.yml`, then run `appimagetool AppDir Preflight-x86_64.AppImage`.
 

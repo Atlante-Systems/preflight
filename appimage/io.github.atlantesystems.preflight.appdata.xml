@@ -42,6 +42,11 @@
   </developer>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.3" date="2026-12-17">
+      <description>
+        <p>Adds Spanish translations for all fix guides and a new project logo.</p>
+      </description>
+    </release>
     <release version="0.5.2" date="2026-12-07">
       <description>
         <p>Adds disk usage scanning: find the largest files and folders on any drive, from the CLI or the GUI.</p>

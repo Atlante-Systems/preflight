@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here.
 
+## [0.5.3] - 2026-12-17
+
+Full Spanish documentation and a new logo.
+
+- Spanish translations for every fix guide: backup status, disk encryption, browser extensions, local admin rights, password manager, and router defaults
+- Each English guide links to its Spanish translation, and the guides index lists both languages side by side
+- New project logo: shield with checkmark and subtle wing suggestion, in deep blue and white
+- New `assets/icon.svg` as the source, with `make_icon.py` to regenerate `icon.png` and `icon.ico`
+
 ## [0.5.2] - 2026-12-07
 
 Disk usage scanning: find the largest files and folders on any drive.
