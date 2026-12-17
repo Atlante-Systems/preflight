@@ -11,13 +11,15 @@ functions be tested on systems without a display.
 
 from __future__ import annotations
 
+import os
 import queue
 import threading
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, Optional
 
 from . import i18n
+from .disk_usage import DiskEntry, DiskUsageScanner
 from .models import CheckResult, Finding, Severity
 from .platform_utils import hostname
 from .registry import Check, get_checks
@@ -137,6 +139,11 @@ class PreflightGUI:
         self._queue: queue.Queue[tuple[Any, ...]] = queue.Queue()
         self._running = False
 
+        self.disk_results: list[DiskEntry] = []
+        self._disk_items: dict[str, DiskEntry] = {}
+        self._disk_scanner: Optional[DiskUsageScanner] = None
+        self._disk_cancel = threading.Event()
+
         self.language_var = None
         self._build()
         self.apply_language()
@@ -221,6 +228,62 @@ class PreflightGUI:
         detail_scroll.pack(side="right", fill="y")
         panes.add(right, weight=2)
 
+        # -- disk usage section -------------------------------------------
+        disk_frame = ttk.LabelFrame(self.container, text=i18n.t("gui.disk_usage"))
+        disk_frame.pack(fill="x", pady=(12, 0))
+
+        disk_toolbar = ttk.Frame(disk_frame)
+        disk_toolbar.pack(fill="x", pady=(6, 6))
+
+        self.disk_button = ttk.Button(disk_toolbar, command=self.start_disk_scan)
+        self.disk_button.pack(side="left")
+
+        self.disk_top_var = tk.StringVar(value="100")
+        self.disk_dropdown = ttk.Combobox(
+            disk_toolbar,
+            state="readonly",
+            width=8,
+            values=["10", "50", "100"],
+            textvariable=self.disk_top_var,
+        )
+        self.disk_dropdown.pack(side="left", padx=(8, 0))
+        self.disk_top_label = ttk.Label(disk_toolbar, text=i18n.t("gui.disk_usage_top"))
+        self.disk_top_label.pack(side="left", padx=(0, 16))
+
+        self.disk_cancel_button = ttk.Button(
+            disk_toolbar, command=self.cancel_disk_scan, state="disabled"
+        )
+        self.disk_cancel_button.pack(side="left", padx=(16, 0))
+
+        self.disk_progress = ttk.Progressbar(disk_toolbar, mode="indeterminate", length=140)
+        self.disk_progress.pack(side="left", padx=(16, 0))
+
+        self.disk_status = ttk.Label(disk_toolbar)
+        self.disk_status.pack(side="left", padx=(12, 0))
+
+        disk_columns = ("size", "type", "path")
+        self.disk_tree = ttk.Treeview(
+            disk_frame,
+            columns=disk_columns,
+            show="tree headings",
+            height=6,
+        )
+        self.disk_tree.heading("#0", text=i18n.t("gui.disk_usage_rank"), anchor="w")
+        self.disk_tree.heading("size", text=i18n.t("gui.disk_usage_size"), anchor="w")
+        self.disk_tree.heading("type", text=i18n.t("gui.disk_usage_type"), anchor="w")
+        self.disk_tree.heading("path", text=i18n.t("gui.disk_usage_path"), anchor="w")
+        self.disk_tree.column("#0", width=60, anchor="w")
+        self.disk_tree.column("size", width=100, anchor="w")
+        self.disk_tree.column("type", width=80, anchor="w")
+        self.disk_tree.column("path", width=400, anchor="w")
+        disk_scroll = ttk.Scrollbar(disk_frame, orient="vertical", command=self.disk_tree.yview)
+        self.disk_tree.configure(yscrollcommand=disk_scroll.set)
+        self.disk_tree.pack(side="left", fill="both", expand=True)
+        disk_scroll.pack(side="right", fill="y")
+
+        self._render_disk_results()
+
+        # -- footer -------------------------------------------------------
         footer = ttk.Frame(self.container)
         footer.pack(fill="x", pady=(12, 0))
         self.save_html_button = ttk.Button(footer, command=lambda: self.save("html"))
@@ -242,7 +305,7 @@ class PreflightGUI:
     # -- language ---------------------------------------------------------
 
     def _on_language(self, _event: object = None) -> None:
-        if self._running:
+        if self._running or getattr(self, "_disk_scanner", None) is not None:
             # Findings are produced in the language active while the check ran.
             # Refuse a switch mid-run so one report cannot mix languages.
             current = i18n.get_language()
@@ -272,17 +335,25 @@ class PreflightGUI:
         self.redact_check.configure(text=i18n.t("gui.redact"))
         self.tree.heading("#0", text=i18n.t("gui.check"))
         self.tree.heading("severity", text=i18n.t("gui.severity"))
+        self.disk_button.configure(text=i18n.t("gui.disk_usage"))
+        self.disk_top_label.configure(text=i18n.t("gui.disk_usage_top"))
+        self.disk_cancel_button.configure(text=i18n.t("gui.disk_usage_cancel"))
+        self.disk_tree.heading("#0", text=i18n.t("gui.disk_usage_rank"))
+        self.disk_tree.heading("size", text=i18n.t("gui.disk_usage_size"))
+        self.disk_tree.heading("type", text=i18n.t("gui.disk_usage_type"))
+        self.disk_tree.heading("path", text=i18n.t("gui.disk_usage_path"))
         if self.results:
             self._render_summary()
         else:
             self.overall_value.configure(text="")
             self.summary_value.configure(text="")
             self.status_label.configure(text=i18n.t("gui.ready"))
+        self._render_disk_results()
 
     # -- running ----------------------------------------------------------
 
     def start_run(self) -> None:
-        if self._running:
+        if self._running or self._disk_scanner is not None:
             return
         self._running = True
         self.results = []
@@ -331,6 +402,122 @@ class PreflightGUI:
         self.results = results
         self.status_label.configure(text=i18n.t("gui.done"))
         self.render_results()
+
+    # -- disk usage -------------------------------------------------------
+
+    def start_disk_scan(self) -> None:
+        if self._running or self._disk_scanner is not None:
+            return
+        root_path = os.path.abspath(os.sep) if os.name == "nt" else os.path.abspath(os.sep)
+        try:
+            top_n = int(self.disk_top_var.get())
+        except ValueError:
+            top_n = 100
+        self._disk_cancel.clear()
+        self.disk_results = []
+        self._disk_items.clear()
+        for item in self.disk_tree.get_children():
+            self.disk_tree.delete(item)
+        self._set_disk_status(i18n.t("gui.disk_usage_scanning"))
+        self.disk_button.state(["disabled"])
+        self.disk_dropdown.configure(state="disabled")
+        self.disk_cancel_button.state(["!disabled"])
+        self.disk_progress.start(12)
+        self._disk_scanner = DiskUsageScanner(root_path, top_n=top_n)
+        threading.Thread(target=self._disk_worker, daemon=True).start()
+        self.root.after(100, self._disk_poll)
+
+    def cancel_disk_scan(self) -> None:
+        if self._disk_scanner is None:
+            return
+        self._disk_scanner.cancel()
+        self.disk_cancel_button.state(["disabled"])
+
+    def _disk_worker(self) -> None:
+        scanner = self._disk_scanner
+        if scanner is None:
+            return
+
+        def progress(scanned: int, skipped: int) -> None:
+            self._queue.put(("disk_progress", scanned, skipped))
+
+        results = scanner.scan(progress=progress)
+        if scanner.cancelled():
+            self._queue.put(("disk_cancelled", None))
+        else:
+            self._queue.put(("disk_done", results))
+
+    def _disk_poll(self) -> None:
+        try:
+            while True:
+                message = self._queue.get_nowait()
+                if message[0] == "disk_progress":
+                    _, scanned, skipped = message
+                    self._set_disk_status(
+                        i18n.t(
+                            "gui.disk_usage_stats",
+                            scanned=scanned,
+                            skipped=skipped,
+                        )
+                    )
+                elif message[0] == "disk_done":
+                    self._finish_disk_scan(message[1])
+                    return
+                elif message[0] == "disk_cancelled":
+                    self._finish_disk_cancelled()
+                    return
+        except queue.Empty:
+            pass
+        if self._disk_scanner is not None:
+            self.root.after(100, self._disk_poll)
+
+    def _finish_disk_scan(self, results: list[DiskEntry]) -> None:
+        self.disk_progress.stop()
+        self.disk_button.state(["!disabled"])
+        self.disk_dropdown.configure(state="readonly")
+        self.disk_cancel_button.state(["disabled"])
+        self._disk_scanner = None
+        self.disk_results = results
+        self._render_disk_results()
+        self._set_disk_status(i18n.t("gui.disk_usage_done"))
+
+    def _finish_disk_cancelled(self) -> None:
+        self.disk_progress.stop()
+        self.disk_button.state(["!disabled"])
+        self.disk_dropdown.configure(state="readonly")
+        self.disk_cancel_button.state(["disabled"])
+        self._disk_scanner = None
+        self._render_disk_results()
+        self._set_disk_status(i18n.t("gui.disk_usage_cancelled"))
+
+    def _render_disk_results(self) -> None:
+        self._disk_items.clear()
+        for item in self.disk_tree.get_children():
+            self.disk_tree.delete(item)
+
+        for entry in self.disk_results:
+            item = self.disk_tree.insert(
+                "",
+                "end",
+                text=str(entry.rank),
+                values=(
+                    entry.size_human(),
+                    i18n.t(
+                        "gui.disk_usage_file"
+                        if entry.entry_type == "file"
+                        else "gui.disk_usage_folder"
+                    ),
+                    entry.path,
+                ),
+                tags=(entry.entry_type,),
+            )
+            self._disk_items[item] = entry
+
+        if not self.disk_results and self._disk_scanner is None:
+            self._set_disk_status(i18n.t("gui.disk_usage_no_results"))
+
+    def _set_disk_status(self, text: str) -> None:
+        self.disk_status.configure(text=text)
 
     # -- results ----------------------------------------------------------
 
