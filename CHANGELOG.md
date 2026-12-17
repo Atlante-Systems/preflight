@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here.
 
+## [0.5.4] - 2026-12-17
+
+Fix startup load count to exclude disabled items.
+
+- Windows startup check now reads `StartupApproved\Run` (and `Run32`) so items disabled in Task Manager or Settings are no longer counted
+- The count now reflects what actually starts automatically, not just what is listed in the registry
+
 ## [0.5.3] - 2026-12-17
 
 Full Spanish documentation and a new logo.
