@@ -13,6 +13,7 @@ add checks.
 Add your name here in the pull request that adds your first check, translation,
 or documentation page. Alphabetical order, please.
 
+- Paueti24 - Added Spanish translation for browser extensions guide
 - _Your name here_
 
 ## How to be credited
