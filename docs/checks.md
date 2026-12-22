@@ -14,6 +14,7 @@ with an explanation instead of guessing or crashing.
 | `disk_encryption` | Full-disk encryption | BitLocker, LUKS, or FileVault status | `WARNING` when the system disk is unencrypted |
 | `backup_status` | Backup status | File History, Time Machine, Timeshift, deja-dup, or a common backup app | `WARNING` when no configuration is found |
 | `startup_load` | Startup load | Apps and services that start automatically | `WARNING` above 15 entries |
+| `firewall_status` | Firewall status | Windows Defender Firewall profiles, ufw or firewalld, or the macOS Application Firewall | `WARNING` when the firewall is off |
 | `update_posture` | Update posture | Pending Windows Update, apt, or macOS updates | `WARNING`, `CRITICAL` above 10 Windows updates |
 | `local_admin` | Local admin rights | Whether the daily account is an administrator | `WARNING` when it is |
 | `browser_extensions` | Browser extensions | Installed extensions with broad site or data access | `WARNING` for broad permissions |

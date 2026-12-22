@@ -48,6 +48,7 @@ def _builtin_checks() -> list[Check]:
         browser_extensions,
         disk_encryption,
         disk_health,
+        firewall_status,
         local_admin,
         os_support,
         password_manager,
@@ -72,6 +73,12 @@ def _builtin_checks() -> list[Check]:
             backup_status.run,
         ),
         Check("startup_load", "check.startup_load.title", "check.startup_load.description", startup_load.run),
+        Check(
+            "firewall_status",
+            "check.firewall_status.title",
+            "check.firewall_status.description",
+            firewall_status.run,
+        ),
         Check("update_posture", "check.update_posture.title", "check.update_posture.description", update_posture.run),
         Check("local_admin", "check.local_admin.title", "check.local_admin.description", local_admin.run),
         Check(

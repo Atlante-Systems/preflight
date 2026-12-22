@@ -13,6 +13,7 @@ class RegistryTests(unittest.TestCase):
                 "disk_encryption",
                 "backup_status",
                 "startup_load",
+                "firewall_status",
                 "update_posture",
                 "local_admin",
                 "browser_extensions",
