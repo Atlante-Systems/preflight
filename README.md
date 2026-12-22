@@ -82,6 +82,7 @@ Preflight puts it in one place, makes no changes, needs no account, and explains
 | `disk_encryption` | Full-disk encryption | BitLocker, LUKS, or FileVault status |
 | `backup_status` | Backup status | File History, Time Machine, Timeshift, deja-dup, or a common backup app |
 | `startup_load` | Startup load | Too many auto-start apps and services |
+| `firewall_status` | Firewall status | Whether the built-in firewall is turned on |
 | `update_posture` | Update posture | Pending Windows Update, apt, or software updates |
 | `local_admin` | Local admin rights | Whether the daily account is an administrator |
 | `browser_extensions` | Browser extensions | Installed extensions with broad site or data access |

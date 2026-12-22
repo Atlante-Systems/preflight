@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+- Added read-only `firewall_status` check (Windows Defender Firewall profiles, ufw/firewalld, macOS Application Firewall)
+
 ## [0.5.5] - 2026-12-17
 
 Fix startup load accuracy for disabled items.
